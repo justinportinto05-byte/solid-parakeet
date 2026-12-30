@@ -1,0 +1,2864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>PesoCal — Savings Calendar (v27)</title>
+<style>
+  :root {
+    --bg-deep: #0b2447;
+    --bg-mid: #143661;
+    --card-main: #8f1818;
+    --card-dark: #520909;
+    --card-lip: #360404;
+    --border-snow: #fff7f2;
+    --border-gold: #f5b942;
+    --text-main: #fff9f5;
+    --text-muted: #f4d6c8;
+    --accent: #b81d1d;
+    --accent-bright: #d92b2b;
+    --ok: #51cf66;
+    --miss: #ff9a9a;
+    --nav-h: 62px;
+  }
+
+  /* 12-Month Arcade Themes (Rich Arcade Default + Toggleable Pastel Mode) */
+  [data-month-theme="1"]  { --bg-deep: #0b1b3a; --bg-mid: #163263; --card-main: #1d4ed8; --card-dark: #13318a; --card-lip: #0b1e59; --accent: #2563eb; --accent-bright: #3b82f6; --border-gold: #fde047; }
+  [data-month-theme="2"]  { --bg-deep: #3b0a1a; --bg-mid: #6b1230; --card-main: #be185d; --card-dark: #831843; --card-lip: #500724; --accent: #db2777; --accent-bright: #fb7185; --border-gold: #fda4af; }
+  [data-month-theme="3"]  { --bg-deep: #06281b; --bg-mid: #0d4b33; --card-main: #15803d; --card-dark: #14532d; --card-lip: #052e16; --accent: #16a34a; --accent-bright: #22c55e; --border-gold: #bef264; }
+  [data-month-theme="4"]  { --bg-deep: #1e1b4b; --bg-mid: #3730a3; --card-main: #6d28d9; --card-dark: #4c1d95; --card-lip: #2e1065; --accent: #7c3aed; --accent-bright: #a855f7; --border-gold: #f9a8d4; }
+  [data-month-theme="5"]  { --bg-deep: #2a1028; --bg-mid: #561d4e; --card-main: #db2777; --card-dark: #9d174d; --card-lip: #5c0b2e; --accent: #db2777; --accent-bright: #f472b6; --border-gold: #fde68a; }
+  [data-month-theme="6"]  { --bg-deep: #082f49; --bg-mid: #0c4a6e; --card-main: #0284c7; --card-dark: #075985; --card-lip: #0c4a6e; --accent: #0284c7; --accent-bright: #38bdf8; --border-gold: #fde047; }
+  [data-month-theme="7"]  { --bg-deep: #431407; --bg-mid: #7c2d12; --card-main: #ea580c; --card-dark: #9a3412; --card-lip: #5c1d0a; --accent: #ea580c; --accent-bright: #fb923c; --border-gold: #fef08a; }
+  [data-month-theme="8"]  { --bg-deep: #1a2e05; --bg-mid: #365314; --card-main: #4d7c0f; --card-dark: #3f6212; --card-lip: #1a2e05; --accent: #65a30d; --accent-bright: #84cc16; --border-gold: #facc15; }
+  [data-month-theme="9"]  { --bg-deep: #1e293b; --bg-mid: #334155; --card-main: #0f766e; --card-dark: #115e59; --card-lip: #042f2e; --accent: #0d9488; --accent-bright: #14b8a6; --border-gold: #fbbf24; }
+  [data-month-theme="10"] { --bg-deep: #1c1028; --bg-mid: #3b1d54; --card-main: #7e22ce; --card-dark: #581c87; --card-lip: #2e0c4d; --accent: #9333ea; --accent-bright: #f97316; --border-gold: #fb923c; }
+  [data-month-theme="11"] { --bg-deep: #291508; --bg-mid: #53290e; --card-main: #b45309; --card-dark: #78350f; --card-lip: #451a03; --accent: #b45309; --accent-bright: #d97706; --border-gold: #fcd34d; }
+  [data-month-theme="12"] { --bg-deep: #0b2447; --bg-mid: #143661; --card-main: #991b1b; --card-dark: #5e0c0c; --card-lip: #390505; --accent: #a61c1c; --accent-bright: #c92a2a; --border-gold: #f5b942; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100dvh;
+    overflow: hidden;
+    font-size: 14px;
+    font-family: "Times New Roman", Times, Georgia, serif;
+    color: var(--text-main);
+    background: radial-gradient(circle at 50% 0%, var(--bg-mid), var(--bg-deep) 72%);
+  }
+
+  .app-shell {
+    max-width: 520px;
+    margin: 0 auto;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 8px 8px calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
+    overflow: hidden;
+    gap: 8px;
+  }
+
+  /* Top Control Header (matches screenshot) */
+  .top-header {
+    flex: 0 0 auto;
+    background: linear-gradient(180deg, var(--card-main), var(--card-dark));
+    border: 2.5px solid var(--border-snow);
+    border-radius: 18px;
+    padding: 8px 10px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 4px 0 var(--card-lip), 0 8px 16px rgba(0,0,0,0.35);
+  }
+  .header-top-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-title { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.01em; line-height: 1; }
+  .month-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--card-lip);
+    border: 2px solid var(--border-snow);
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .header-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .header-select, .header-btn {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 999px;
+    border: 2.5px solid var(--border-snow);
+    background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(0,0,0,0.28));
+    color: var(--text-main);
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--card-lip);
+  }
+  .header-select option { background: var(--card-lip); color: var(--text-main); }
+
+  /* 3D Arcade Panels */
+  .panel {
+    background: linear-gradient(180deg, var(--card-main), var(--card-dark));
+    border: 2.5px solid var(--border-snow);
+    border-radius: 18px;
+    padding: 10px;
+    margin-bottom: 8px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 4px 0 var(--card-lip), 0 8px 18px rgba(0,0,0,0.32);
+  }
+  .panel-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(0,0,0,0.32));
+    border: 2.5px solid var(--border-snow);
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    box-shadow: 0 3px 0 var(--card-lip);
+  }
+  .pill-badge.month { text-transform: none; }
+
+  /* Piggy Mascot Frame */
+  .piggy-frame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: #fffaf6;
+    border: 3px solid var(--border-gold);
+    box-shadow: 0 4px 0 rgba(0,0,0,0.32);
+    overflow: hidden;
+  }
+  .piggy-frame.sm { width: 34px; height: 34px; border-radius: 10px; flex: 0 0 34px; }
+  .piggy-frame.md { width: 68px; height: 68px; border-radius: 16px; flex: 0 0 68px; }
+  .piggy-svg { width: 92%; height: 92%; }
+
+  .hero-mascot-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: 20px;
+    background: rgba(0,0,0,0.28);
+    border: 2.5px solid rgba(255,247,242,0.75);
+    margin-bottom: 12px;
+  }
+
+  .quote-box {
+    text-align: center;
+    padding: 16px 14px;
+    border-radius: 20px;
+    background: rgba(0,0,0,0.28);
+    border: 2.5px solid rgba(255,247,242,0.75);
+    margin-bottom: 12px;
+  }
+  .quote-kicker {
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--border-gold);
+    text-transform: uppercase;
+  }
+  .quote-text {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 6px 0 10px;
+  }
+
+  .clock-box { text-align: center; padding: 6px 0 2px; }
+  .clock-time { font-size: 1.45rem; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+  .clock-date { font-size: 0.88rem; color: var(--text-muted); font-weight: 700; }
+
+  /* 2x2 KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 0;
+  }
+  .kpi-card {
+    background: linear-gradient(180deg, var(--card-main), var(--card-dark));
+    border: 2px solid var(--border-snow);
+    border-radius: 16px;
+    padding: 9px 10px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.2), 0 3px 0 var(--card-lip);
+    min-width: 0;
+  }
+  .kpi-label { font-size: 0.84rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+  .kpi-value { font-size: 1.12rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi-sub-pill {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--card-lip);
+    border: 1.5px solid var(--border-snow);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  /* Buttons & Inputs */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .btn-3d {
+    appearance: none;
+    border: 2.5px solid var(--border-snow);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: var(--text-main);
+    background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(0,0,0,0.3));
+    box-shadow: 0 4px 0 var(--card-lip);
+    cursor: pointer;
+  }
+  .btn-3d:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--card-lip); }
+  .btn-3d.primary { background: linear-gradient(180deg, var(--accent-bright), var(--accent)); }
+  .btn-3d.danger { background: linear-gradient(180deg, #e03131, #8b0000); }
+
+  select, input[type="number"] {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 2.5px solid var(--border-snow);
+    background: var(--card-lip);
+    color: var(--text-main);
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  /* Calendar Section (matches screenshot) */
+  .cal-subhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .cal-hint { font-size: 1.02rem; font-weight: 700; color: var(--text-main); }
+  .cal-head, .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .cal-dow {
+    text-align: center;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--border-gold);
+    padding: 4px 0 8px;
+    letter-spacing: 0.03em;
+  }
+  .cal-day {
+    min-height: 50px;
+    min-width: 0;
+    border-radius: 14px;
+    padding: 6px 4px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(0,0,0,0.38));
+    border: 2.5px solid rgba(255,247,242,0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--card-lip);
+    color: var(--text-main);
+  }
+  .cal-day.empty { background: transparent; border-color: transparent; box-shadow: none; cursor: default; }
+  .cal-day.saved { border-color: var(--ok); background: linear-gradient(180deg, rgba(81,207,102,0.28), rgba(0,0,0,0.34)); }
+  .cal-day.missed { border-color: rgba(255,247,242,0.85); }
+  .cal-day.today { border: 3px solid var(--border-gold); box-shadow: 0 0 0 2px var(--border-gold), 0 4px 0 var(--card-lip); }
+  .cal-num { font-size: 1.05rem; font-weight: 700; align-self: flex-start; padding-left: 3px; line-height: 1; }
+  .cal-tag {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    max-width: 100%;
+    color: var(--text-main);
+  }
+  .cal-day.saved .cal-tag { color: var(--border-gold); font-size: 0.78rem; }
+
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .summary-cell {
+    text-align: center;
+    padding: 10px 6px;
+    border-radius: 16px;
+    background: rgba(0,0,0,0.26);
+    border: 2px solid rgba(255,247,242,0.65);
+  }
+  .summary-cell-label { font-size: 0.85rem; color: var(--text-muted); font-weight: 700; }
+  .summary-cell-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+
+  /* Charts */
+  .chart-canvas {
+    width: 100%;
+    height: 190px;
+    display: block;
+    border-radius: 16px;
+    background: rgba(0,0,0,0.28);
+    border: 2px solid rgba(255,247,242,0.55);
+  }
+  .chart-tooltip {
+    margin-top: 8px;
+    font-size: 0.92rem;
+    color: var(--border-gold);
+    font-weight: 700;
+    min-height: 20px;
+  }
+
+  /* Wallets */
+  .wallet-card {
+    background: rgba(0,0,0,0.26);
+    border: 2px solid rgba(255,247,242,0.6);
+    border-radius: 18px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .meter-track {
+    height: 14px;
+    border-radius: 999px;
+    background: var(--card-lip);
+    border: 2px solid var(--border-snow);
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .meter-fill { height: 100%; background: linear-gradient(90deg, var(--border-gold), var(--ok)); transition: width 0.25s ease; }
+
+  /* Wardrobe Grid */
+  .wardrobe-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .wardrobe-tile {
+    padding: 9px 6px;
+    border-radius: 14px;
+    background: rgba(0,0,0,0.26);
+    border: 2px solid rgba(255,247,242,0.55);
+    color: var(--text-main);
+    font-family: "Times New Roman", Times, Georgia, serif;
+    text-align: center;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+  .wardrobe-tile.active { border-color: var(--border-gold); background: rgba(245,185,66,0.25); }
+
+  /* Floating Piggy FAB */
+  .fab-piggy {
+    position: fixed;
+    right: 14px;
+    bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom));
+    width: 54px;
+    height: 54px;
+    border-radius: 22px;
+    border: 3px solid var(--border-gold);
+    background: #fffaf6;
+    box-shadow: 0 5px 0 var(--card-lip), 0 12px 22px rgba(0,0,0,0.5);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    z-index: 30;
+  }
+
+  /* Bottom 5-Tab Nav */
+  .ach-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ach-card {
+    background: rgba(0,0,0,0.26);
+    border: 2px solid rgba(255,247,242,0.55);
+    border-radius: 16px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ach-card.unlocked {
+    border-color: var(--border-gold);
+    background: linear-gradient(180deg, rgba(245,185,66,0.22), rgba(0,0,0,0.32));
+  }
+  .ach-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 0.92rem;
+  }
+  .ach-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+  }
+  .bottom-nav {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(6px + env(safe-area-inset-bottom));
+    width: min(504px, calc(100% - 16px));
+    height: 62px;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+    padding: 5px;
+    border-radius: 24px;
+    background: linear-gradient(180deg, var(--card-main), var(--card-dark));
+    border: 3px solid var(--border-snow);
+    box-shadow: 0 6px 0 var(--card-lip), 0 14px 28px rgba(0,0,0,0.55);
+    z-index: 40;
+  }
+  .nav-btn {
+    border: none;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+  .nav-btn.active {
+    background: var(--card-lip);
+    color: var(--border-snow);
+    box-shadow: inset 0 0 0 2px var(--border-snow);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.68);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 60;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { width: min(440px, 100%); }
+
+  .toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-140%);
+    background: var(--card-lip);
+    color: var(--border-gold);
+    border: 2px solid var(--border-gold);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-weight: 700;
+    font-size: 0.94rem;
+    z-index: 80;
+    transition: transform 0.22s ease;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Pastel Snowy Arcade Toggle Mode */
+  body.pastel-mode {
+    --bg-deep: #dce8f5;
+    --bg-mid: #f7e9f2;
+    --card-main: #f6b8c4;
+    --card-dark: #e295a7;
+    --card-lip: #b86f82;
+    --border-snow: #ffffff;
+    --border-gold: #e7b85a;
+    --text-main: #3b2330;
+    --text-muted: #6e4859;
+    --accent: #e8849c;
+    --accent-bright: #ffa8bc;
+    --ok: #2f855a;
+    --miss: #9b2c2c;
+  }
+  body.pastel-mode .month-pill,
+  body.pastel-mode .pill-badge,
+  body.pastel-mode .header-select,
+  body.pastel-mode .header-btn,
+  body.pastel-mode .btn-3d,
+  body.pastel-mode .nav-btn.active {
+    background: #fffaf7;
+    color: #3b2330;
+  }
+  body.pastel-mode .cal-day {
+    background: rgba(255,250,247,0.85);
+    color: #3b2330;
+  }
+  body.pastel-mode .chart-canvas {
+    background: rgba(255,250,247,0.85);
+  }
+
+  .tab-view { display: none; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .tab-view.active { display: block !important; }
+
+  /* Arcade Motion & Effects (respects prefers-reduced-motion) */
+  @keyframes piggyFloat {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-4px) rotate(-1.5deg); }
+  }
+  @keyframes tabEnter {
+    from { opacity: 0; transform: translateY(8px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes coinBurst {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+    65% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) - 18px)) scale(0.75); }
+  }
+  @keyframes fabPulse {
+    0%, 100% { box-shadow: 0 5px 0 var(--card-lip), 0 0 0 0 rgba(245, 185, 66, 0.45); }
+    50% { box-shadow: 0 5px 0 var(--card-lip), 0 0 0 8px rgba(245, 185, 66, 0); }
+  }
+  #home-piggy .piggy-svg { animation: piggyFloat 3.2s ease-in-out infinite; }
+  .tab-view.active { animation: tabEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+  .fab-piggy { animation: fabPulse 2.8s ease-in-out infinite; transition: transform 0.16s ease; }
+  .fab-piggy:active { transform: scale(0.92); }
+  .cal-day { transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease; }
+  .cal-day:hover { transform: translateY(-2px); }
+  .cal-day:active { transform: scale(0.95); }
+  .modal-backdrop.open .modal-card { animation: tabEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .peso-fx-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+    overflow: hidden;
+  }
+  .peso-fx-coin {
+    position: absolute;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--border-gold);
+    text-shadow: 0 2px 6px rgba(0,0,0,0.65);
+    animation: coinBurst 0.82s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+
+  /* Monthly Summary Table in Charts */
+  .chart-table-wrap {
+    margin-top: 12px;
+    border-radius: 16px;
+    border: 2px solid rgba(255,247,242,0.55);
+    background: rgba(0,0,0,0.28);
+    overflow-x: auto;
+  }
+  .chart-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .chart-table th, .chart-table td {
+    padding: 7px 8px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,247,242,0.18);
+    white-space: nowrap;
+  }
+  .chart-table th {
+    color: var(--border-gold);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    background: rgba(0,0,0,0.24);
+  }
+  .chart-table tbody tr { cursor: pointer; }
+  .chart-table tbody tr:hover { background: rgba(255,255,255,0.08); }
+  .chart-table tfoot td {
+    font-weight: 700;
+    color: var(--border-gold);
+    background: rgba(0,0,0,0.32);
+    border-bottom: none;
+  }
+  body.pastel-mode .chart-table-wrap { background: rgba(255,250,247,0.85); color: #3b2330; }
+  body.pastel-mode .chart-table th { background: rgba(184,111,130,0.16); color: #3b2330; }
+  body.pastel-mode .chart-table tfoot td { background: rgba(184,111,130,0.22); color: #3b2330; }
+
+
+  /* Streak & Milestone Celebration Modal */
+  .streak-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--card-lip);
+    border: 1.5px solid var(--border-gold);
+    color: var(--border-gold);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .milestone-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.74);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 95;
+  }
+  .milestone-backdrop.open { display: flex; }
+  .milestone-card {
+    width: min(390px, 100%);
+    background: linear-gradient(180deg, var(--card-main), var(--card-dark));
+    color: var(--text-main);
+    border: 3px solid var(--border-gold);
+    border-radius: 24px;
+    padding: 22px 18px 18px;
+    text-align: center;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.2), 0 8px 0 var(--card-lip), 0 20px 40px rgba(0,0,0,0.65);
+    animation: tabEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .milestone-jar {
+    width: 136px;
+    height: 122px;
+    margin: 0 auto 12px;
+    display: grid;
+    place-items: center;
+  }
+  .milestone-title {
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin: 0 0 6px;
+    color: var(--text-main);
+  }
+  .milestone-sub {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin: 0 0 14px;
+  }
+  .milestone-btn {
+    width: 100%;
+    border: 2.5px solid var(--border-gold);
+    border-radius: 999px;
+    padding: 12px 18px;
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
+    background: linear-gradient(180deg, var(--accent-bright), var(--accent));
+    box-shadow: 0 4px 0 var(--card-lip);
+    cursor: pointer;
+  }
+  .milestone-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--card-lip); }
+  body.pastel-mode .milestone-card {
+    background: #fffaf7;
+    color: #3b2330;
+    box-shadow: 0 10px 0 var(--card-lip), 0 20px 40px rgba(0,0,0,0.35);
+  }
+  body.pastel-mode .milestone-title { color: #2b1822; }
+  body.pastel-mode .milestone-sub { color: #6e4859; }
+  body.pastel-mode .milestone-btn {
+    color: #fffaf7;
+    background: linear-gradient(180deg, #e07a5f, #c45b3e);
+    box-shadow: 0 4px 0 #7c3320;
+  }
+
+
+  /* Mobile-First Polish & Touch Ergonomics */
+  @media (max-width: 600px) {
+    .app-shell {
+      padding: 6px 6px calc(var(--nav-h) + 22px + env(safe-area-inset-bottom));
+      gap: 6px;
+    }
+    .panel {
+      padding: 10px;
+      border-radius: 16px;
+    }
+    .panel-row-top {
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .pill-badge {
+      padding: 5px 10px;
+      font-size: 0.76rem;
+    }
+    .btn-3d {
+      padding: 8px 11px;
+      font-size: 0.84rem;
+      min-height: 38px;
+    }
+    .cal-day {
+      min-height: 46px;
+      padding: 5px 2px;
+      border-radius: 12px;
+    }
+    .cal-num {
+      font-size: 0.96rem;
+    }
+    .cal-tag {
+      font-size: 0.62rem;
+    }
+    .kpi-value {
+      font-size: 1.02rem;
+    }
+    .bottom-nav {
+      width: calc(100% - 12px);
+      height: 58px;
+      bottom: calc(4px + env(safe-area-inset-bottom));
+      border-radius: 20px;
+    }
+    .nav-btn {
+      font-size: 0.66rem;
+      min-height: 44px;
+    }
+    .fab-piggy {
+      width: 50px;
+      height: 50px;
+      right: 10px;
+      bottom: calc(var(--nav-h) + 14px + env(safe-area-inset-bottom));
+    }
+    .modal-card {
+      max-height: 88dvh;
+      overflow-y: auto;
+    }
+    .ach-grid {
+      grid-template-columns: 1fr;
+    }
+    .wardrobe-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .chart-table th, .chart-table td {
+      padding: 6px 6px;
+      font-size: 0.8rem;
+    }
+  }
+
+</style>
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<meta name="theme-color" content="#8f1818" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="PesoCal" />
+</head>
+<body data-month-theme="12">
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div class="app-shell">
+
+    <!-- TAB 1: HOME -->
+    <section id="tab-home" class="tab-view active">
+      <div class="panel">
+        <div class="panel-row-top">
+          <span class="pill-badge">PESOCAL HOME</span>
+          <span class="pill-badge month" id="home-month-badge">Dec · Christmas</span>
+        </div>
+
+        <div class="hero-mascot-card">
+          <div class="piggy-frame md" id="home-piggy"></div>
+          <div>
+            <div style="font-size:1.38rem;font-weight:700;" id="mascot-title">December 3D Piggy Mascot</div>
+            <div style="font-size:1.04rem;color:var(--text-muted);margin-top:4px;" id="mascot-desc">Santa hat &amp; red-gold knit scarf</div>
+          </div>
+        </div>
+
+        <div class="quote-box">
+          <div class="quote-text" id="quote-text">“Small peso notes kept in peace outlast loud intentions.”</div>
+          <div class="btn-row">
+            <button class="btn-3d" id="btn-new-quote" type="button">New preview</button>
+            <button class="btn-3d primary" id="btn-use-goal" type="button">Use Today’s Goal</button>
+          </div>
+        </div>
+
+        <div class="clock-box">
+          <div class="clock-time" id="live-clock">--:--:--</div>
+          <div class="clock-date" id="live-date">Loading date…</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">TODAY’S TARGET</div>
+          <div class="kpi-value" id="kpi-target">₱100.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">TODAY’S SAVED</div>
+          <div class="kpi-value" id="kpi-saved" style="color:var(--ok);">₱0.00</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">WEEKLY / MONTHLY</div>
+          <div class="kpi-value" id="kpi-wm" style="font-size:1.25rem;">₱0 / ₱0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">STREAK COUNT</div>
+          <div class="kpi-value" id="kpi-streak-val" style="font-size:1.25rem;color:var(--border-gold);">0 days</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CALENDAR -->
+    <section id="tab-calendar" class="tab-view">
+      <div class="panel">
+        <div class="cal-subhead">
+          <div class="btn-row" style="gap:6px;">
+            <button class="btn-3d" id="cal-prev" type="button">◀</button>
+            <span class="pill-badge month" id="cal-label">December 2026</span>
+            <button class="btn-3d" id="cal-next" type="button">▶</button>
+          </div>
+          <span class="pill-badge month" id="cal-missed-badge">Missed: 0</span>
+        </div>
+        <div class="cal-hint">Tap any day to log or catch up</div>
+
+        <div class="cal-head">
+          <div class="cal-dow">SUN</div><div class="cal-dow">MON</div><div class="cal-dow">TUE</div>
+          <div class="cal-dow">WED</div><div class="cal-dow">THU</div><div class="cal-dow">FRI</div><div class="cal-dow">SAT</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+
+        <div class="summary-strip">
+          <div class="summary-cell"><div class="summary-cell-label">Weekly</div><div class="summary-cell-val" id="sum-week">₱0</div></div>
+          <div class="summary-cell"><div class="summary-cell-label">Monthly</div><div class="summary-cell-val" id="sum-month">₱0</div></div>
+          <div class="summary-cell"><div class="summary-cell-label">Yearly</div><div class="summary-cell-val" id="sum-year">₱0</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CHARTS -->
+    <section id="tab-charts" class="tab-view">
+      <div class="panel">
+        <div class="panel-row-top" style="justify-content:flex-start;gap:6px;flex-wrap:wrap;">
+          <span class="pill-badge month" id="chart-total-badge">Yearly savings · YTD ₱0</span>
+          <div class="btn-row" style="gap:6px;">
+            <button class="btn-3d primary" data-chart-mode="bars" type="button">Daily Bars</button>
+            <button class="btn-3d" data-chart-mode="line" type="button">Cumulative</button>
+            <button class="btn-3d" data-chart-mode="wallets" type="button">Wallets</button>
+          </div>
+        </div>
+        <canvas id="savings-chart" class="chart-canvas"></canvas>
+        <div class="chart-tooltip" id="chart-tooltip">Tap or hover a bar/point for details.</div>
+        <div class="chart-table-wrap" id="chart-summary-wrap">
+          <table class="chart-table" aria-label="Monthly Summary Table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Days</th>
+                <th>Saved</th>
+                <th>Avg/Day</th>
+              </tr>
+            </thead>
+            <tbody id="chart-summary-body"></tbody>
+            <tfoot id="chart-summary-foot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WALLETS -->
+    <section id="tab-wallets" class="tab-view">
+      <div class="panel">
+        <div class="panel-row-top">
+          <span class="pill-badge">PH Wallets</span>
+          <span class="pill-badge month" id="wallets-total-badge">₱0.00</span>
+        </div>
+        <div id="wallets-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: OPTIONS -->
+    <section id="tab-options" class="tab-view">
+      <div class="panel">
+        <div class="panel-row-top">
+          <span class="pill-badge">Goal Plan &amp; Controls</span>
+        </div>
+        <label style="display:block;font-size:0.96rem;font-weight:700;margin-bottom:6px;">Savings Mode</label>
+        <select id="opt-mode">
+          <option value="plan1">PLAN 1 — ₱10 daily</option>
+          <option value="plan2">PLAN 2 — ₱10 daily (+₱50 on 5th &amp; 20th)</option>
+          <option value="plan3">PLAN 3 — ₱50 daily (+₱250 on 5th &amp; 20th)</option>
+          <option value="plan4">PLAN 4 — ₱100 daily</option>
+          <option value="plan5">PLAN 5 — Day × ₱10</option>
+        </select>
+        <div id="goal-plan-lock-note" style="font-size:0.86rem;color:var(--border-gold);font-weight:700;margin-top:6px;"></div>
+        <label style="display:block;font-size:0.96rem;font-weight:700;margin:10px 0 6px;">Which wallet to use</label>
+        <select id="opt-default-wallet"></select>
+
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn-3d primary" id="opt-pastel-toggle" type="button">Toggle Pastel Mode</button>
+          <button class="btn-3d" id="opt-export-csv" type="button">Export CSV</button>
+          <button class="btn-3d" id="opt-export-json" type="button">Backup JSON</button>
+          <button class="btn-3d danger" id="opt-reset-all" type="button">Reset All</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-row-top">
+          <span class="pill-badge">12-Month Piggy Wardrobe</span>
+        </div>
+        <div class="wardrobe-grid" id="wardrobe-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: ACHIEVEMENTS -->
+
+    <section id="tab-achievements" class="tab-view">
+      <div class="panel">
+        <div class="panel-row-top">
+          <span class="pill-badge">Achievements</span>
+          <span class="pill-badge month" id="ach-summary-badge">0 / 30 unlocked</span>
+        </div>
+        <div style="font-size:0.86rem;color:var(--text-muted);font-weight:700;margin-bottom:10px;" id="ach-streak-note">Current streak: 0 days · Miss a day to reset to 1 on next log</div>
+        <div class="ach-grid" id="ach-savings-grid"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-row-top">
+          <span class="pill-badge">Streak Milestones</span>
+        </div>
+        <div class="ach-grid" id="ach-streak-grid"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-row-top">
+          <span class="pill-badge">Firsts &amp; Habit</span>
+        </div>
+        <div class="ach-grid" id="ach-habit-grid"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-row-top">
+          <span class="pill-badge">Weekly Achievements</span>
+          <span class="pill-badge month" id="ach-weekly-reset">Resets Mon</span>
+        </div>
+        <div class="ach-grid" id="ach-weekly-grid"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-row-top">
+          <span class="pill-badge">Monthly Achievements</span>
+          <span class="pill-badge month" id="ach-monthly-reset">Resets 1st</span>
+        </div>
+        <div class="ach-grid" id="ach-monthly-grid"></div>
+      </div>
+    </section>
+  </div>
+
+
+  <!-- Floating Piggy FAB -->
+  <button class="fab-piggy" id="fab-piggy" type="button" aria-label="Quick Save">
+    <div id="fab-piggy-inner" style="width:90%;height:90%;display:grid;place-items:center;"></div>
+  </button>
+
+  <!-- Day Receipt Modal -->
+  <div class="modal-backdrop" id="day-modal" role="dialog" aria-modal="true">
+    <div class="panel modal-card">
+      <div class="panel-row-top">
+        <span class="pill-badge month" id="modal-date-label">2026-12-30</span>
+        <button class="btn-3d" id="modal-close" type="button">✕</button>
+      </div>
+      <div style="background:#fffaf7;color:#3b2330;border:2.5px dashed #b86f82;border-radius:18px;padding:16px;text-align:center;">
+        <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:700;letter-spacing:0.06em;margin-bottom:10px;">
+          <span>PESOCAL RECEIPT</span>
+          <span id="receipt-status">MISSED</span>
+        </div>
+        <div id="receipt-quote" style="font-style:italic;font-size:1.06rem;line-height:1.4;margin-bottom:12px;">“Small peso notes kept in peace outlast loud intentions.”</div>
+        <div id="receipt-amount" style="font-size:1.65rem;font-weight:700;margin-bottom:2px;">₱0.00</div>
+        <div id="receipt-bonus" style="font-size:0.92rem;font-weight:700;color:#b45309;margin-bottom:6px;display:none;"></div>
+        <div id="receipt-datetime" style="font-size:0.9rem;font-weight:700;color:#6e4859;">—</div>
+        <div id="receipt-wallet" style="font-size:0.86rem;font-weight:700;color:#6e4859;margin-top:4px;">Wallet: GCash</div>
+      </div>
+
+      <div id="modal-entry-editor" style="display:none;margin-top:12px;">
+        <label style="display:block;font-size:0.9rem;font-weight:700;margin-bottom:6px;">Amount (₱)</label>
+        <input type="number" id="modal-amount-input" min="0" step="0.01" placeholder="Enter peso amount" />
+        <label style="display:block;font-size:0.9rem;font-weight:700;margin:8px 0 6px;">Wallet</label>
+        <select id="modal-wallet-select"></select>
+        <label style="display:block;font-size:0.9rem;font-weight:700;margin:8px 0 6px;">Note</label>
+        <input type="text" id="modal-note-input" maxlength="160" placeholder="Add a short note after logging in" style="width:100%;padding:10px 12px;border-radius:14px;border:2.5px solid var(--border-snow);background:var(--card-lip);color:var(--text-main);font-family:'Times New Roman',Times,Georgia,serif;font-weight:700;font-size:1rem;" />
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="btn-3d primary" id="modal-save-btn" type="button">Save Amount</button>
+          <button class="btn-3d danger" id="modal-clear-btn" type="button">Clear</button>
+        </div>
+        <div id="modal-notes-list" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- Milestone Celebration Modal -->
+  <div class="milestone-backdrop" id="milestone-modal" role="dialog" aria-modal="true" aria-labelledby="milestone-title">
+    <div class="milestone-card">
+      <div class="milestone-jar" id="milestone-jar" aria-hidden="true"></div>
+      <div id="milestone-kicker" style="font-size:0.82rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--border-gold);margin-bottom:4px;">MILESTONE UNLOCKED</div>
+      <h2 class="milestone-title" id="milestone-title">7 days streak!</h2>
+      <p class="milestone-sub" id="milestone-sub">₱0 saved so far</p>
+      <button class="milestone-btn" id="milestone-continue" type="button">Keep going</button>
+    </div>
+  </div>
+
+  <!-- Bottom 5-Tab Nav -->
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button class="nav-btn active" data-tab="home" type="button">🏠<span>Home</span></button>
+    <button class="nav-btn" data-tab="calendar" type="button">📅<span>Calendar</span></button>
+    <button class="nav-btn" data-tab="charts" type="button">📈<span>Charts</span></button>
+    <button class="nav-btn" data-tab="wallets" type="button">👛<span>Wallets</span></button>
+    <button class="nav-btn" data-tab="achievements" type="button">🏆<span>Awards</span></button>
+    <button class="nav-btn" data-tab="options" type="button">⚙️<span>Options</span></button>
+  </nav>
+
+<script>
+(() => {
+  const STORAGE_KEY = "pesocal_clean_v27";
+  const LEGACY_KEYS = ["pesocal_clean_v26","pesocal_clean_v25","pesocal_clean_v24","pesocal_clean_v23","pesocal_clean_v22","pesocal_clean_v21","pesocal_clean_v20","pesocal_clean_v19","pesocal_clean_v18","pesocal_clean_v17","pesocal_clean_v16","pesocal_clean_v15","pesocal_clean_v14","pesocal_clean_v13","pesocal_clean_v12","pesocal_clean_v11","pesocal_clean_v10","pesocal_clean_v9"];
+
+  const MONTHS = [
+    { m: 1,  short: "Jan", name: "New Year",  piggyName: "Sir Gilded Snout",   themeNote: "Midnight gold top hat & sparkler scarf",     hat: "tophat",  scarf: "#f59e0b" },
+    { m: 2,  short: "Feb", name: "Valentine", piggyName: "Cupid Trotters",     themeNote: "Velvet rose bow & blush knit wrap",          hat: "cupid",   scarf: "#fb7185" },
+    { m: 3,  short: "Mar", name: "Spring",    piggyName: "Clover Hammy",       themeNote: "Meadow clover hat & fresh sprout scarf",     hat: "clover",  scarf: "#22c55e" },
+    { m: 4,  short: "Apr", name: "Easter",    piggyName: "Hoppy Bacon",        themeNote: "Pastel bunny ears & ribbon collar",          hat: "ears",    scarf: "#f472b6" },
+    { m: 5,  short: "May", name: "Fiesta",    piggyName: "Bandera Porky",      themeNote: "Banderitas crown & fiesta sash",           hat: "flowers", scarf: "#ec4899" },
+    { m: 6,  short: "Jun", name: "Midyear",   piggyName: "Scholar Snout",      themeNote: "Tassel cap & midyear ledger scarf",         hat: "grad",    scarf: "#38bdf8" },
+    { m: 7,  short: "Jul", name: "Summer",    piggyName: "Sunny Chicharon",    themeNote: "Straw sunhat & mango-sunset scarf",          hat: "sunhat",  scarf: "#fb923c" },
+    { m: 8,  short: "Aug", name: "Explorer",  piggyName: "Monsoon Oink",       themeNote: "Rain slicker hood & amber trail scarf",      hat: "rainhat", scarf: "#eab308" },
+    { m: 9,  short: "Sep", name: "School",    piggyName: "Dean Trotter",       themeNote: "Honor cap & teal campus scarf",            hat: "grad",    scarf: "#14b8a6" },
+    { m: 10, short: "Oct", name: "Halloween", piggyName: "Pumpkin Hamster",    themeNote: "Witchy spire hat & jack-o’-lantern scarf",  hat: "witch",   scarf: "#f97316" },
+    { m: 11, short: "Nov", name: "Autumn",    piggyName: "Harvest Porkchop",   themeNote: "Acorn bonnet & cinnamon wool scarf",         hat: "pilgrim", scarf: "#d97706" },
+    { m: 12, short: "Dec", name: "Christmas", piggyName: "Nochebuena Piggy",   themeNote: "Santa hat & red-gold knit scarf",            hat: "santa",   scarf: "#dc2626" }
+  ];
+
+  const QUOTES = [
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Small peso notes kept in peace outlast loud intentions.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Every peso assigned today buys freedom tomorrow.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Consistency beats big bursts; log the coin, keep the streak.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“A modest reserve turns sudden bills into minor footnotes.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Save before the impulse names a price.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Discipline is choosing your future over a passing cart.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Ten pesos kept faithfully is heavier than a thousand promised.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Wealth grows in the quiet gap between earning and spending.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Protect the floor first; the ceiling will follow.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“An unspent bill is a vote for calmer mornings.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Richness starts when you stop negotiating with yourself.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Let the calendar do the nagging so your mind stays clear.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“One logged day keeps momentum alive when energy is low.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Frugality is clarity about what actually deserves your life.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Pay your future self at the front of the line.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Small habits look boring until the third season arrives.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“A wallet with margin is a nervous system with room to breathe.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Don’t wait for a windfall to practice restraint.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Every coin skipped on noise returns as leverage.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Keep the ledger honest and the expectations grounded.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Momentum is built on days when nobody is watching.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Buy fewer distractions; buy more optionality.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“A steady trickle carves what a sudden flood misses.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Your future cushion is stitched one ordinary day at a time.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Clarity is knowing what you can say no to.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Treat your savings goal like a standing appointment.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Peace of mind is a dividend from unspent change.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“The cheapest upgrade is wanting less of what fades.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Lock the target early before the day gets noisy.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Compound interest rewards those who stay in the room.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“A clean habit removes fifty small arguments.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Save on the ordinary days so the hard ones feel lighter.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Count the streaks, not just the spikes.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“True margin is space between your income and your pride.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Honor the 5th and 20th like anchors in the tide.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“What you keep shapes what you can build.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Quietly bank the difference between need and want.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“A ledger is a mirror, not a verdict.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Start with the plan you can actually finish.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Patience is the highest-yielding asset you own.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Every skipped craving is a silent deposit.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Keep your goals readable at a single glance.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Resilience is funded in advance.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Let today’s ₱10 defend next month’s sleep.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Simplicity scales better than complicated promises.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Don’t shrink the dream; sharpen the daily rule.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“A small vault beats a loud excuse.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Show up for the minimum on tired afternoons.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Money is a better servant when it waits its turn.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“The best time to build a buffer was yesterday; next is now.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Guard the habit first, then raise the stakes.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Stillness in spending creates speed in building.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“A single missed day is a cue to return, not quit.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Measure progress by how calmly you handle surprises.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Make the right choice the default before noon.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Hoard calm, not clutter.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Every peso kept is a skill reinforced.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“The year changes one closed square at a time.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Respect the arithmetic of small repetitions.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Leave room for grace; keep the line for savings.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“An intentional pause saves more than a coupon.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Build the runway while the weather is fair.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Let your wallet reflect your priorities, not your feed.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Small transfers are quiet declarations of independence.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Finish the day with the ledger closed.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Consistency turns a wish into a baseline.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Don’t trade long-term ease for ten minutes of novelty.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“A disciplined month is three hundred quiet wins stacked.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Keep the target visible and the excuses small.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Reserve is the bridge between effort and choice.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Your past self funded today; fund your next self too.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“A light cart keeps a heavy vault.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Practice saying ‘not this week’ until it feels natural.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“The smallest deposit still teaches your brain to wait.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Order in the ledger brings order in the room.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Earn with care; keep with intention.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Let compounding do the heavy lifting after you do the showing up.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“A calendar full of green tiles is proof of agency.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Avoid lifestyle drift by anchoring to the plan.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Value is what stays after the receipt fades.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Set the floor high enough that bad weeks don’t break you.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“One peso at a time still reaches the horizon.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Make restraint feel like craftsmanship.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Never underestimate a boring, repeatable rule.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Keep your commitments smaller than your willpower.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“A calm balance sheet lowers the volume of life.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Let today’s restraint buy tomorrow’s yes.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Good habits don’t need drama to work.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Bank the bonus before the bonus invents a job.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Every day has a price; choose the one that compounds.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Stay faithful to the micro-goal when the macro feels far.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Financial ease is mostly unspent momentum.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Write the rule once; obey it three hundred times.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Don’t confuse motion with accumulation.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“A protected reserve turns risk into a choice.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Keep the rhythm unbroken through the middle of the month.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Quietly outgrow the need to prove anything with cash.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“The ledger remembers every honest effort.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Choose durable comfort over temporary applause.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Let your savings grow while your appetites stay lean.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“A disciplined year is built in unglamorous Tuesdays.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Hold the line on today’s goal and let time answer.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“What you set aside is the truest part of your pay.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Small reserves turn deadlines into decisions.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Keep the habit sacred; adjust the numbers on the first.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“A clear target makes waiting effortless.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Don’t spend the seed corn on applause.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Quietly stack coins until options surround you.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“True wealth is how long you can stay calm.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Every logged peso is a vote for self-trust.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Let today’s discipline carry next quarter’s weight.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Simplicity keeps the streak alive.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“A patient saver is rarely hurried.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Finish the month stronger than you started it.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“Keep the reserve growing, even at a whisper.”"
+    },
+    {
+      "kicker": "QUIET DISCIPLINE · EDITORIAL SERIF · DAILY GOAL",
+      "text": "“Your future self will remember the days you held firm.”"
+    },
+    {
+      "kicker": "LEDGER CLARITY · CLEAN MONO · DAILY HABIT",
+      "text": "“Small, steady, unflashy—that’s the whole secret.”"
+    },
+    {
+      "kicker": "STEADY HABIT · ARCADE SERIES · PESO NOTE",
+      "text": "“Close the day with a goal kept.”"
+    },
+    {
+      "kicker": "PATIENT COMPOUNDING · DAILY TARGET · FOCUS",
+      "text": "“Peace lives where spending stops chasing.”"
+    },
+    {
+      "kicker": "CALM ROUTINE · TREASURY MINDSET · RESERVE",
+      "text": "“One honest entry today is enough.”"
+    }
+  ];
+
+  const DEFAULT_WALLETS = [
+    { id: "gcash",   name: "GCash",   balance: 0, color: "#3b82f6" },
+    { id: "maya",    name: "Maya",    balance: 0, color: "#22c55e" },
+    { id: "seabank", name: "SeaBank", balance: 0, color: "#f59e0b" },
+    { id: "gotyme",  name: "GoTyme",  balance: 0, color: "#a855f7" },
+    { id: "cash",    name: "Cash",    balance: 0, color: "#ec4899" }
+  ];
+
+  const memStore = new Map();
+  function safeGet(k) { try { return window.localStorage.getItem(k); } catch { return memStore.get(k) || null; } }
+  function safeSet(k, v) { try { window.localStorage.setItem(k, v); } catch { memStore.set(k, v); } }
+
+  function defaultState() {
+    const now = new Date();
+    return {
+      version: 27,
+      mode: "plan1",
+      defaultWallet: "gcash",
+      goalClaimedDates: {},
+      pastel: false,
+      chartMode: "bars",
+      themeMonth: now.getMonth() + 1,
+      viewYear: now.getFullYear(),
+      viewMonth: now.getMonth() + 1,
+      activeTab: "home",
+      quoteIdx: 0,
+      entries: {},
+      achievementBonuses: {},
+      wallets: DEFAULT_WALLETS.map(w => ({ ...w }))
+    };
+  }
+
+  function loadState() {
+    let raw = safeGet(STORAGE_KEY);
+    if (!raw) {
+      for (const k of LEGACY_KEYS) {
+        const found = safeGet(k);
+        if (found) { raw = found; break; }
+      }
+    }
+    const base = defaultState();
+    if (!raw) return base;
+    try {
+      const p = JSON.parse(raw);
+      return {
+        ...base,
+        ...p,
+        version: 27,
+        mode: ["plan1","plan2","plan3","plan4","plan5"].includes(p.mode) ? p.mode : "plan1",
+        defaultWallet: p.defaultWallet || "gcash",
+        goalClaimedDates: p.goalClaimedDates && typeof p.goalClaimedDates === "object" ? p.goalClaimedDates : {},
+        entries: p.entries && typeof p.entries === "object" ? p.entries : {},
+        achievementBonuses: p.achievementBonuses && typeof p.achievementBonuses === "object" ? p.achievementBonuses : {},
+        wallets: Array.isArray(p.wallets) && p.wallets.length ? p.wallets : base.wallets
+      };
+    } catch { return base; }
+  }
+
+  let state = loadState();
+  let activeModalDate = null;
+  let eventsWired = false;
+  let chartHitZones = [];
+
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function dateKey(y, m, d) { return `${y}-${pad2(m)}-${pad2(d)}`; }
+  function fmtPeso(n) { return "₱" + Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function fmtPesoShort(n) { return "₱" + Math.round(Number(n || 0)).toLocaleString("en-PH"); }
+
+  function targetForDate(dateObj) {
+    const day = dateObj.getDate();
+    const bonus = (day === 5 || day === 20) ? 1 : 0;
+    switch (state.mode) {
+      case "plan2": return 10 + bonus * 50;
+      case "plan3": return 50 + bonus * 250;
+      case "plan4": return 100;
+      case "plan5": return day * 10;
+      case "plan1":
+      default:    return 10;
+    }
+  }
+
+  function isUnlockedDate(key) {
+    return key.endsWith("-12-30") || key.endsWith("-12-31");
+  }
+  function isFirstOfMonth(dateObj = new Date()) {
+    return dateObj.getDate() === 1;
+  }
+
+  
+  function spawnPesoBurst(originEl, label = "₱") {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let layer = document.getElementById("peso-fx-layer");
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.id = "peso-fx-layer";
+      layer.className = "peso-fx-layer";
+      document.body.appendChild(layer);
+    }
+    const rect = originEl ? originEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const glyphs = [label, "₱", "✦", "₱"];
+    glyphs.forEach((g, idx) => {
+      const span = document.createElement("span");
+      span.className = "peso-fx-coin";
+      span.textContent = g;
+      const angle = (-135 + idx * 52) * (Math.PI / 180);
+      const dist = 36 + (idx % 2) * 18;
+      span.style.left = `${cx}px`;
+      span.style.top = `${cy}px`;
+      span.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+      span.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+      layer.appendChild(span);
+      setTimeout(() => span.remove(), 860);
+    });
+  }
+
+  
+  const SAVINGS_MILESTONES = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+  const STREAK_MILESTONES = [
+    { days: 7,   label: "7 days streak!" },
+    { days: 15,  label: "15 days streak!" },
+    { days: 30,  label: "1 month streak!" },
+    { days: 120, label: "4 months streak!" },
+    { days: 180, label: "6 months streak!" },
+    { days: 365, label: "1 year streak!" }
+  ];
+  const HABIT_MILESTONES = [
+    { id: "first_save",   title: "First Saving Day",  label: "First saving day!",    target: 1 },
+    { id: "days_10",      title: "10 Logged Days",    label: "10 logged days!",      target: 10 },
+    { id: "days_30",      title: "30 Logged Days",    label: "30 logged days!",      target: 30 },
+    { id: "days_100",     title: "100 Logged Days",   label: "100 logged days!",     target: 100 },
+    { id: "wallets_3",    title: "3 Wallets Used",    label: "3 wallets used!",      target: 3 },
+    { id: "notes_5",      title: "5 Receipt Notes",   label: "5 receipt notes!",     target: 5 },
+    { id: "bonus_days",   title: "5th/20th Bonus",    label: "5th/20th bonus logged!",target: 1 },
+    { id: "full_month",   title: "Full Month (28+)",  label: "Full month logged!",   target: 28 }
+  ];
+  const WEEKLY_MILESTONES = [
+    { id: "wk_days_3",  title: "3 Days / Week",  label: "3 days saved this week!",  kind: "days",   target: 3,    bonus: 15 },
+    { id: "wk_days_7",  title: "Perfect Week",   label: "7 days saved this week!",  kind: "days",   target: 7,    bonus: 35 },
+    { id: "wk_sav_250", title: "₱250 / Week",    label: "₱250 saved this week!",    kind: "amount", target: 250,  bonus: 20 },
+    { id: "wk_sav_700", title: "₱700 / Week",    label: "₱700 saved this week!",    kind: "amount", target: 700,  bonus: 45 }
+  ];
+  const MONTHLY_MILESTONES = [
+    { id: "mo_days_10",   title: "10 Days / Month",  label: "10 days saved this month!",   kind: "days",   target: 10,   bonus: 30 },
+    { id: "mo_days_25",   title: "25 Days / Month",  label: "25 days saved this month!",   kind: "days",   target: 25,   bonus: 75 },
+    { id: "mo_sav_1000",  title: "₱1,000 / Month",   label: "₱1,000 saved this month!",    kind: "amount", target: 1000, bonus: 50 },
+    { id: "mo_sav_3000",  title: "₱3,000 / Month",   label: "₱3,000 saved this month!",    kind: "amount", target: 3000, bonus: 120 }
+  ];
+
+  function getWeekKey(dateObj = new Date()) {
+    const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    return `${d.getUTCFullYear()}-W${pad2(weekNo)}`;
+  }
+
+  function getMonthKey(dateObj = new Date()) {
+    return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}`;
+  }
+
+  function computePeriodStats(now = new Date()) {
+    const wkStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dow = (wkStart.getDay() + 6) % 7; // Monday = 0
+    wkStart.setDate(wkStart.getDate() - dow);
+    const wkEnd = new Date(wkStart);
+    wkEnd.setDate(wkStart.getDate() + 6);
+
+    const moPrefix = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-`;
+    let weekDays = 0, weekAmount = 0, monthDays = 0, monthAmount = 0;
+
+    for (const [k, item] of Object.entries(state.entries || {})) {
+      const amt = Number(item?.amount || 0);
+      if (amt <= 0) continue;
+      if (k.startsWith(moPrefix)) {
+        monthDays++;
+        monthAmount += amt;
+      }
+      const dObj = new Date(k + "T00:00:00");
+      if (!Number.isNaN(dObj.getTime()) && dObj >= wkStart && dObj <= wkEnd) {
+        weekDays++;
+        weekAmount += amt;
+      }
+    }
+
+    const nextMonday = new Date(wkEnd);
+    nextMonday.setDate(wkEnd.getDate() + 1);
+    const daysToMonday = Math.max(1, Math.round((nextMonday - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000));
+
+    const nextMonth1st = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const daysToMonth = Math.max(1, Math.round((nextMonth1st - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000));
+
+    return {
+      weekKey: getWeekKey(now),
+      monthKey: getMonthKey(now),
+      weekDays,
+      weekAmount,
+      monthDays,
+      monthAmount,
+      daysToMonday,
+      daysToMonth
+    };
+  }
+  let milestoneQueue = [];
+  let milestoneShowing = false;
+
+  function computeStreakDays(now = new Date()) {
+    const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayAmt = Number(state.entries[dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate())]?.amount || 0);
+    let cursor = new Date(todayMid);
+    if (todayAmt <= 0) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    let streak = 0;
+    for (let i = 0; i < 1095; i++) {
+      const k = dateKey(cursor.getFullYear(), cursor.getMonth() + 1, cursor.getDate());
+      const amt = Number(state.entries[k]?.amount || 0);
+      if (amt > 0) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  function jarSVG(fillRatio = 0.5) {
+    const r = Math.max(0.12, Math.min(1, fillRatio));
+    const h = Math.round(48 * r);
+    const y = 96 - h;
+    const mNum = Number(state.themeMonth || (new Date().getMonth() + 1));
+    const mInfo = MONTHS[(mNum - 1) % 12];
+    const ribbon = mInfo?.scarf || "#f5b942";
+    const capMarkup = mNum === 1
+      ? `<rect x="56" y="6" width="36" height="22" rx="4" fill="#eab308" stroke="#713f12" stroke-width="2.8"/><rect x="49" y="24" width="50" height="8" rx="4" fill="#fde047" stroke="#713f12" stroke-width="2.2"/>`
+      : mNum === 12
+      ? `<path d="M56 26 Q80 2 114 22 L103 33 Z" fill="#dc2626" stroke="#450a0a" stroke-width="3"/><rect x="52" y="23" width="54" height="10" rx="5" fill="#fffaf5" stroke="#450a0a" stroke-width="2.4"/><circle cx="115" cy="23" r="6.5" fill="#fffaf5" stroke="#450a0a" stroke-width="2.4"/>`
+      : `<path d="M54 27 Q74 12 96 27 Z" fill="${ribbon}" stroke="#451a03" stroke-width="2.6"/><circle cx="75" cy="14" r="5" fill="#fde047" stroke="#451a03" stroke-width="2"/>`;
+    return `<svg viewBox="0 0 148 126" width="136" height="118" aria-hidden="true">
+      <defs>
+        <linearGradient id="jarGlassGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="rgba(255,250,245,0.42)"/>
+          <stop offset="50%" stop-color="rgba(255,250,245,0.14)"/>
+          <stop offset="100%" stop-color="rgba(255,250,245,0.34)"/>
+        </linearGradient>
+        <linearGradient id="coinGoldGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fde047"/>
+          <stop offset="100%" stop-color="#d97706"/>
+        </linearGradient>
+      </defs>
+      <circle cx="24" cy="36" r="2.2" fill="#fde047"/>
+      <path d="M124 30 L126 35 L131 37 L126 39 L124 44 L122 39 L117 37 L122 35 Z" fill="#fde047"/>
+      <circle cx="129" cy="68" r="2.5" fill="#fbbf24"/>
+      <circle cx="18" cy="78" r="2" fill="#fde047"/>
+      <path d="M26 52 Q21 38 30 34 Q36 32 37 40" fill="none" stroke="${ribbon}" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M26 52 Q21 38 30 34 Q36 32 37 40" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+      <rect x="46" y="24" width="56" height="12" rx="5" fill="#c98a5b" stroke="#451a03" stroke-width="3"/>
+      <rect x="42" y="32" width="64" height="7" rx="3.5" fill="#fbbf24" stroke="#451a03" stroke-width="2.2"/>
+      <rect x="36" y="39" width="76" height="66" rx="16" fill="url(#jarGlassGrad)" stroke="#fef3c7" stroke-width="3.2"/>
+      <rect x="40" y="${Math.max(44, y)}" width="68" height="${Math.min(60, h)}" rx="12" fill="rgba(245,185,66,0.28)"/>
+      <circle cx="56" cy="91" r="10.5" fill="url(#coinGoldGrad)" stroke="#78350f" stroke-width="2.4"/>
+      <text x="56" y="95" text-anchor="middle" font-size="11.5" font-weight="700" fill="#78350f">₱</text>
+      <circle cx="75" cy="93" r="10.5" fill="url(#coinGoldGrad)" stroke="#78350f" stroke-width="2.4"/>
+      <text x="75" y="97" text-anchor="middle" font-size="11.5" font-weight="700" fill="#78350f">₱</text>
+      <circle cx="93" cy="90" r="10.5" fill="url(#coinGoldGrad)" stroke="#78350f" stroke-width="2.4"/>
+      <text x="93" y="94" text-anchor="middle" font-size="11.5" font-weight="700" fill="#78350f">₱</text>
+      <circle cx="65" cy="76" r="10" fill="url(#coinGoldGrad)" stroke="#78350f" stroke-width="2.2"/>
+      <text x="65" y="80" text-anchor="middle" font-size="10.5" font-weight="700" fill="#78350f">₱</text>
+      <circle cx="84" cy="75" r="10" fill="url(#coinGoldGrad)" stroke="#78350f" stroke-width="2.2"/>
+      <text x="84" y="79" text-anchor="middle" font-size="10.5" font-weight="700" fill="#78350f">₱</text>
+      <path d="M44 51 L33 65 L42 63 L40 71 Z" fill="${ribbon}" stroke="#451a03" stroke-width="2"/>
+      <ellipse cx="44" cy="50" rx="8.5" ry="5.5" transform="rotate(-18 44 50)" fill="#facc15" stroke="#451a03" stroke-width="2"/>
+      <ellipse cx="56" cy="50" rx="8.5" ry="5.5" transform="rotate(18 56 50)" fill="#facc15" stroke="#451a03" stroke-width="2"/>
+      <circle cx="50" cy="50" r="4" fill="#eab308" stroke="#451a03" stroke-width="2"/>
+      <ellipse cx="83" cy="51" rx="9" ry="5" transform="rotate(-22 83 51)" fill="#16a34a" stroke="#052e16" stroke-width="2"/>
+      <ellipse cx="97" cy="51" rx="9" ry="5" transform="rotate(22 97 51)" fill="#15803d" stroke="#052e16" stroke-width="2"/>
+      <circle cx="89" cy="53" r="3.2" fill="#ef4444"/><circle cx="94" cy="54" r="3.2" fill="#dc2626"/><circle cx="91" cy="50" r="3" fill="#f87171"/>
+      ${capMarkup}
+    </svg>`;
+  }
+
+  function computeHabitStats() {
+    const entries = Object.entries(state.entries || {});
+    let loggedDays = 0;
+    let notesCount = 0;
+    let bonusLogged = 0;
+    const walletsUsed = new Set();
+    const monthCounts = {};
+    let earliestDate = null;
+
+    for (const [k, e] of entries) {
+      const amt = Number(e?.amount || 0);
+      const notes = Array.isArray(e?.notes) ? e.notes.length : 0;
+      notesCount += notes;
+      if (amt > 0) {
+        loggedDays++;
+        if (e?.wallet) walletsUsed.add(e.wallet);
+        const parts = k.split("-");
+        if (parts.length === 3) {
+          const dayNum = Number(parts[2]);
+          if (dayNum === 5 || dayNum === 20) bonusLogged++;
+          const ym = `${parts[0]}-${parts[1]}`;
+          monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+        }
+        if (!earliestDate || k < earliestDate) earliestDate = k;
+      }
+    }
+    const maxMonthDays = Object.values(monthCounts).reduce((m, c) => Math.max(m, c), 0);
+    return {
+      loggedDays,
+      notesCount,
+      bonusLogged,
+      walletsUsedCount: walletsUsed.size,
+      maxMonthDays,
+      earliestDate
+    };
+  }
+
+  const SAVINGS_BONUS = {
+    500: 25,
+    1000: 50,
+    2500: 100,
+    5000: 200,
+    10000: 350,
+    25000: 750,
+    50000: 1500,
+    100000: 3000
+  };
+  const STREAK_BONUS = {
+    7: 30,
+    15: 60,
+    30: 120,
+    120: 350,
+    180: 600,
+    365: 1200
+  };
+  const HABIT_BONUS = {
+    first_save: 20,
+    days_10: 40,
+    days_30: 90,
+    days_100: 250,
+    wallets_3: 50,
+    notes_5: 35,
+    bonus_days: 60,
+    full_month: 150
+  };
+
+  function totalAchievementBonus() {
+    if (!state.achievementBonuses || typeof state.achievementBonuses !== "object") return 0;
+    return Object.values(state.achievementBonuses).reduce((sum, item) => {
+      if (typeof item === "number") return sum + Number(item || 0);
+      return sum + Number(item?.amount || 0);
+    }, 0);
+  }
+
+  function grantAchievementBonus(key, label, bonusAmt) {
+    if (!bonusAmt || bonusAmt <= 0) return 0;
+    if (!state.achievementBonuses || typeof state.achievementBonuses !== "object") {
+      state.achievementBonuses = {};
+    }
+    if (state.achievementBonuses[key]) return 0;
+    const now = new Date();
+    const todayKey = dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    const wal = state.defaultWallet || "gcash";
+    state.achievementBonuses[key] = {
+      amount: bonusAmt,
+      wallet: wal,
+      label,
+      date: todayKey,
+      awardedAt: now.toISOString()
+    };
+    if (!state.entries[todayKey]) {
+      state.entries[todayKey] = {
+        amount: bonusAmt,
+        wallet: wal,
+        notes: [{ text: `Achievement bonus: ${label}`, createdAt: now.toISOString() }],
+        quote: QUOTES[(now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate() + Number(state.quoteIdx || 0)) % QUOTES.length].text,
+        loggedAt: now.toISOString()
+      };
+    } else {
+      const curAmt = Number(state.entries[todayKey].amount || 0);
+      state.entries[todayKey].amount = Math.round((curAmt + bonusAmt) * 100) / 100;
+      const prevNotes = Array.isArray(state.entries[todayKey].notes) ? state.entries[todayKey].notes : [];
+      prevNotes.push({ text: `Achievement bonus: ${label}`, createdAt: now.toISOString() });
+      state.entries[todayKey].notes = prevNotes;
+    }
+    return bonusAmt;
+  }
+
+  function enqueueMilestones(totalSaved, streakDays) {
+    if (!state.celebratedMilestones || typeof state.celebratedMilestones !== "object") {
+      state.celebratedMilestones = {};
+    }
+    let added = false;
+    let totalBonusAwarded = 0;
+    for (const amt of SAVINGS_MILESTONES) {
+      const key = `sav_${amt}`;
+      if (totalSaved >= amt && !state.celebratedMilestones[key]) {
+        state.celebratedMilestones[key] = true;
+        const bonus = grantAchievementBonus(key, `${fmtPesoShort(amt)} saved`, SAVINGS_BONUS[amt] || 25);
+        totalBonusAwarded += bonus;
+        milestoneQueue.push({
+          kicker: "SAVINGS MILESTONE",
+          title: `${fmtPesoShort(amt)} saved!`,
+          sub: bonus > 0 ? `+${fmtPesoShort(bonus)} bonus added · Total: ${fmtPeso(totalSaved + bonus)}` : `Total saved: ${fmtPeso(totalSaved)}`,
+          ratio: Math.min(1, totalSaved / (amt * 1.25))
+        });
+        added = true;
+      }
+    }
+    for (const sm of STREAK_MILESTONES) {
+      const key = `str_${sm.days}`;
+      if (streakDays >= sm.days && !state.celebratedMilestones[key]) {
+        state.celebratedMilestones[key] = true;
+        const bonus = grantAchievementBonus(key, sm.label.replace("!", ""), STREAK_BONUS[sm.days] || 30);
+        totalBonusAwarded += bonus;
+        milestoneQueue.push({
+          kicker: "STREAK MILESTONE",
+          title: sm.label,
+          sub: bonus > 0 ? `+${fmtPesoShort(bonus)} bonus added · Keep the chain alive` : `Total saved: ${fmtPeso(totalSaved)} · Keep the chain alive`,
+          ratio: Math.min(1, sm.days / 30)
+        });
+        added = true;
+      }
+    }
+    const hs = computeHabitStats();
+    const habitValues = {
+      first_save: hs.loggedDays,
+      days_10: hs.loggedDays,
+      days_30: hs.loggedDays,
+      days_100: hs.loggedDays,
+      wallets_3: hs.walletsUsedCount,
+      notes_5: hs.notesCount,
+      bonus_days: hs.bonusLogged,
+      full_month: hs.maxMonthDays
+    };
+    for (const hm of HABIT_MILESTONES) {
+      const key = `hab_${hm.id}`;
+      if ((habitValues[hm.id] || 0) >= hm.target && !state.celebratedMilestones[key]) {
+        state.celebratedMilestones[key] = true;
+        const bonus = grantAchievementBonus(key, hm.title, HABIT_BONUS[hm.id] || 20);
+        totalBonusAwarded += bonus;
+        milestoneQueue.push({
+          kicker: "FIRSTS & HABIT",
+          title: hm.label,
+          sub: bonus > 0
+            ? `+${fmtPesoShort(bonus)} bonus added${hm.id === "first_save" && hs.earliestDate ? ` · First save: ${hs.earliestDate}` : ""}`
+            : (hm.id === "first_save" && hs.earliestDate ? `First saving day: ${hs.earliestDate}` : `Total saved: ${fmtPeso(totalSaved)}`),
+          ratio: 1
+        });
+        added = true;
+      }
+    }
+    const nowPeriod = new Date();
+    const ps = computePeriodStats(nowPeriod);
+    for (const wm of WEEKLY_MILESTONES) {
+      const key = `wk_${ps.weekKey}_${wm.id}`;
+      const cur = wm.kind === "days" ? ps.weekDays : ps.weekAmount;
+      if (cur >= wm.target && !state.celebratedMilestones[key]) {
+        state.celebratedMilestones[key] = true;
+        const bonus = grantAchievementBonus(key, `${wm.title} (${ps.weekKey})`, wm.bonus);
+        totalBonusAwarded += bonus;
+        milestoneQueue.push({
+          kicker: `WEEKLY · ${ps.weekKey}`,
+          title: wm.label,
+          sub: `+${fmtPesoShort(bonus)} bonus added · Resets Monday`,
+          ratio: Math.min(1, cur / wm.target)
+        });
+        added = true;
+      }
+    }
+    for (const mm of MONTHLY_MILESTONES) {
+      const key = `mo_${ps.monthKey}_${mm.id}`;
+      const cur = mm.kind === "days" ? ps.monthDays : ps.monthAmount;
+      if (cur >= mm.target && !state.celebratedMilestones[key]) {
+        state.celebratedMilestones[key] = true;
+        const bonus = grantAchievementBonus(key, `${mm.title} (${ps.monthKey})`, mm.bonus);
+        totalBonusAwarded += bonus;
+        milestoneQueue.push({
+          kicker: `MONTHLY · ${ps.monthKey}`,
+          title: mm.label,
+          sub: `+${fmtPesoShort(bonus)} bonus added · Resets 1st`,
+          ratio: Math.min(1, cur / mm.target)
+        });
+        added = true;
+      }
+    }
+    if (added) {
+      recomputeWallets();
+      safeSet(STORAGE_KEY, JSON.stringify(state));
+      if (totalBonusAwarded > 0) {
+        showToast(`Achievement bonus +${fmtPesoShort(totalBonusAwarded)}!`);
+      }
+      renderAll();
+      drainMilestoneQueue();
+    }
+  }
+
+  function drainMilestoneQueue() {
+    if (milestoneShowing || !milestoneQueue.length) return;
+    const next = milestoneQueue.shift();
+    milestoneShowing = true;
+    document.getElementById("milestone-jar").innerHTML = jarSVG(next.ratio);
+    document.getElementById("milestone-kicker").textContent = next.kicker;
+    document.getElementById("milestone-title").textContent = next.title;
+    document.getElementById("milestone-sub").textContent = next.sub;
+    document.getElementById("milestone-modal").classList.add("open");
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+
+  function piggySVG(monthNum) {
+    const info = MONTHS[(monthNum - 1) % 12];
+    const hatMarkup = {
+      santa: `<path d="M44 36 Q62 8 84 26 L76 38 Z" fill="#dc2626" stroke="#4c0519" stroke-width="3"/><circle cx="84" cy="27" r="7" fill="#fff"/><rect x="40" y="32" width="40" height="12" rx="6" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>`,
+      tophat: `<rect x="45" y="12" width="30" height="24" rx="4" fill="#eab308" stroke="#713f12" stroke-width="3"/><rect x="38" y="32" width="44" height="8" rx="4" fill="#fde047" stroke="#713f12" stroke-width="2.5"/>`,
+      clover: `<rect x="44" y="14" width="32" height="22" rx="4" fill="#16a34a" stroke="#052e16" stroke-width="3"/><rect x="38" y="32" width="44" height="8" rx="4" fill="#22c55e" stroke="#052e16" stroke-width="2.5"/>`,
+      witch: `<path d="M40 36 L60 8 L82 36 Z" fill="#7e22ce" stroke="#2e1065" stroke-width="3"/><ellipse cx="60" cy="36" rx="28" ry="6" fill="#6b21a8" stroke="#2e1065" stroke-width="2.5"/>`,
+      grad: `<polygon points="60,12 90,24 60,36 30,24" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/><circle cx="84" cy="34" r="4" fill="#facc15"/>`,
+      sunhat: `<ellipse cx="60" cy="34" rx="34" ry="8" fill="#fde68a" stroke="#92400e" stroke-width="2.5"/><path d="M40 34 Q60 12 80 34 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/>`,
+      rainhat: `<path d="M32 36 Q60 10 88 36 Z" fill="#facc15" stroke="#713f12" stroke-width="3"/>`,
+      ears: `<ellipse cx="47" cy="20" rx="6" ry="15" fill="#fff" stroke="#f472b6" stroke-width="2.5"/><ellipse cx="71" cy="20" rx="6" ry="15" fill="#fff" stroke="#f472b6" stroke-width="2.5"/>`,
+      flowers: `<circle cx="42" cy="32" r="7" fill="#f472b6"/><circle cx="60" cy="28" r="8" fill="#fde047"/><circle cx="78" cy="32" r="7" fill="#fb7185"/>`,
+      cupid: `<path d="M44 34 Q60 14 76 34 Z" fill="#e11d48" stroke="#fff" stroke-width="2"/><circle cx="60" cy="15" r="5" fill="#fff"/>`,
+      pilgrim: `<path d="M42 34 L50 14 L70 14 L78 34 Z" fill="#78350f" stroke="#451a03" stroke-width="2.5"/><rect x="34" y="32" width="52" height="7" rx="3" fill="#92400e"/>`
+    }[info.hat] || "";
+
+    return `<svg class="piggy-svg" viewBox="0 0 120 100" aria-hidden="true">
+      <path d="M96 58 Q112 46 104 38 Q98 34 95 43" fill="none" stroke="#be185d" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="64" cy="60" rx="34" ry="25" fill="#f9a8d4" stroke="#831843" stroke-width="3.5"/>
+      <ellipse cx="56" cy="46" rx="16" ry="6" fill="rgba(255,255,255,0.45)"/>
+      <rect x="44" y="77" width="10" height="12" rx="4" fill="#f472b6" stroke="#831843" stroke-width="3"/>
+      <rect x="72" y="77" width="10" height="12" rx="4" fill="#f472b6" stroke="#831843" stroke-width="3"/>
+      <path d="M32 66 Q64 78 96 66 L96 74 Q64 85 32 74 Z" fill="${info.scarf}" stroke="#450a0a" stroke-width="2.5"/>
+      <ellipse cx="32" cy="62" rx="12" ry="10" fill="#fbcfe8" stroke="#831843" stroke-width="3"/>
+      <circle cx="29" cy="62" r="2.5" fill="#831843"/><circle cx="36" cy="62" r="2.5" fill="#831843"/>
+      <path d="M44 52 Q48 48 52 52" fill="none" stroke="#3b0764" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="42" cy="58" r="4" fill="rgba(244,63,94,0.35)"/>
+      ${hatMarkup}
+    </svg>`;
+  }
+
+  function recomputeWallets() {
+    const sums = Object.fromEntries(state.wallets.map(w => [w.id, 0]));
+    for (const item of Object.values(state.entries)) {
+      if (!item || typeof item !== "object") continue;
+      const wid = item.wallet || "gcash";
+      if (!(wid in sums)) sums[wid] = 0;
+      sums[wid] += Number(item.amount || 0);
+    }
+    state.wallets.forEach(w => { w.balance = sums[w.id] || 0; });
+  }
+
+  function renderAll() {
+    document.body.classList.toggle("pastel-mode", Boolean(state.pastel));
+    const mInfo = MONTHS[(state.themeMonth - 1) % 12];
+    document.body.setAttribute("data-month-theme", String(state.themeMonth));
+
+    const monthPillEl = document.getElementById("month-pill");
+    if (monthPillEl) monthPillEl.textContent = `${mInfo.short} · ${mInfo.name}`;
+    document.getElementById("home-month-badge").textContent = `${mInfo.short} · ${mInfo.name}`;
+    document.getElementById("mascot-title").textContent = mInfo.piggyName;
+    document.getElementById("mascot-desc").textContent = mInfo.themeNote;
+
+    const svg = piggySVG(state.themeMonth);
+    const headerPiggyEl = document.getElementById("header-piggy");
+    if (headerPiggyEl) headerPiggyEl.innerHTML = svg;
+    document.getElementById("home-piggy").innerHTML = svg;
+    document.getElementById("fab-piggy-inner").innerHTML = svg;
+
+    document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("active", v.id === `tab-${state.activeTab}`));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === state.activeTab));
+
+    const nowForQuote = new Date();
+    const daySeed = nowForQuote.getFullYear() * 10000 + (nowForQuote.getMonth() + 1) * 100 + nowForQuote.getDate();
+    const dailyIdx = (daySeed + Number(state.quoteIdx || 0)) % QUOTES.length;
+    const q = QUOTES[dailyIdx];
+    document.getElementById("quote-text").textContent = q.text;
+
+    const now = new Date();
+    const todayKey = dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    const todayTarget = targetForDate(now);
+    const todaySaved = Number(state.entries[todayKey]?.amount || 0);
+
+    let weekSum = 0, monthSum = 0, yearSum = 0, missedCount = 0;
+    const yr = state.viewYear, mo = state.viewMonth;
+    const daysInViewMonth = new Date(yr, mo, 0).getDate();
+
+    for (const [k, item] of Object.entries(state.entries)) {
+      const amt = Number(item?.amount || 0);
+      if (k.startsWith(String(now.getFullYear()))) yearSum += amt;
+      if (k.startsWith(`${yr}-${pad2(mo)}`)) monthSum += amt;
+      const dObj = new Date(k + "T00:00:00");
+      if (!Number.isNaN(dObj.getTime())) {
+        const diff = (now - dObj) / 86400000;
+        if (diff >= 0 && diff < 7) weekSum += amt;
+      }
+    }
+
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    for (let d = 1; d <= daysInViewMonth; d++) {
+      const k = dateKey(yr, mo, d);
+      const cellDate = new Date(yr, mo - 1, d);
+      const amt = Number(state.entries[k]?.amount || 0);
+      if (cellDate <= todayMidnight && amt <= 0) missedCount++;
+    }
+
+    document.getElementById("kpi-target").textContent = fmtPeso(todayTarget);
+    document.getElementById("kpi-saved").textContent = fmtPeso(todaySaved);
+    document.getElementById("kpi-wm").textContent = `${fmtPesoShort(weekSum)} / ${fmtPesoShort(monthSum)}`;
+    const streakDays = computeStreakDays(now);
+    const streakValEl = document.getElementById("kpi-streak-val");
+    if (streakValEl) streakValEl.textContent = `🔥 ${streakDays} ${streakDays === 1 ? "day" : "days"}`;
+    renderAchievementsTab(yearSum, streakDays);
+
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    document.getElementById("cal-label").textContent = `${monthNames[mo - 1]} ${yr}`;
+    document.getElementById("cal-missed-badge").textContent = `Missed: ${missedCount}`;
+    document.getElementById("sum-week").textContent = fmtPesoShort(weekSum);
+    document.getElementById("sum-month").textContent = fmtPesoShort(monthSum);
+    document.getElementById("sum-year").textContent = fmtPesoShort(yearSum);
+
+    const firstDow = new Date(yr, mo - 1, 1).getDay();
+    const grid = document.getElementById("cal-grid");
+    grid.innerHTML = "";
+    for (let i = 0; i < firstDow; i++) {
+      const empty = document.createElement("div");
+      empty.className = "cal-day empty";
+      grid.appendChild(empty);
+    }
+    for (let d = 1; d <= daysInViewMonth; d++) {
+      const k = dateKey(yr, mo, d);
+      const amt = Number(state.entries[k]?.amount || 0);
+      const cellDate = new Date(yr, mo - 1, d);
+      const isPastOrToday = cellDate <= todayMidnight;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cal-day" + (amt > 0 ? " saved" : isPastOrToday ? " missed" : "") + (k === todayKey ? " today" : "");
+      btn.innerHTML = `<span class="cal-num">${d}</span><span class="cal-tag">${amt > 0 ? fmtPesoShort(amt) : isPastOrToday ? "MISSED" : "—"}</span>`;
+      btn.addEventListener("click", () => openDayModal(k));
+      grid.appendChild(btn);
+    }
+
+    recomputeWallets();
+    const wTotal = state.wallets.reduce((a, w) => a + Number(w.balance || 0), 0);
+    document.getElementById("wallets-total-badge").textContent = fmtPeso(wTotal);
+    document.getElementById("wallets-list").innerHTML = state.wallets.map(w => {
+      return `<div class="wallet-card">
+        <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1.04rem;">
+          <span>${w.name}</span><span>${fmtPeso(w.balance)}</span>
+        </div>
+      </div>`;
+    }).join("");
+
+    const firstDay = isFirstOfMonth(now);
+    const optModeEl = document.getElementById("opt-mode");
+    optModeEl.value = state.mode;
+    optModeEl.disabled = !firstDay;
+    document.getElementById("goal-plan-lock-note").textContent = firstDay
+      ? "1st of the month: Goal Plan can be changed today."
+      : "Goal Plan is locked until the 1st day of next month.";
+
+    const dwSel = document.getElementById("opt-default-wallet");
+    dwSel.innerHTML = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+    dwSel.value = state.defaultWallet || "gcash";
+
+    const useGoalBtn = document.getElementById("btn-use-goal");
+    const alreadyClaimed = Boolean(state.goalClaimedDates[todayKey] || todaySaved > 0);
+    useGoalBtn.disabled = alreadyClaimed;
+    useGoalBtn.textContent = alreadyClaimed ? "Today’s Goal Logged" : "Use Today’s Goal";
+    document.querySelectorAll("[data-chart-mode]").forEach(btn => {
+      btn.classList.toggle("primary", btn.dataset.chartMode === state.chartMode);
+    });
+
+    const wGrid = document.getElementById("wardrobe-grid");
+    wGrid.innerHTML = MONTHS.map(m => `<button type="button" class="wardrobe-tile ${m.m === state.themeMonth ? "active" : ""}" data-m="${m.m}">${m.short} · ${m.name}</button>`).join("");
+    wGrid.querySelectorAll(".wardrobe-tile").forEach(tile => {
+      tile.addEventListener("click", () => {
+        state.themeMonth = Number(tile.dataset.m);
+        commitAndSync("Theme updated");
+      });
+    });
+
+    drawChart(yr, mo, daysInViewMonth, yearSum);
+    renderChartSummaryTable(yr);
+  }
+
+
+  function renderChartSummaryTable(yr) {
+    const tbody = document.getElementById("chart-summary-body");
+    const tfoot = document.getElementById("chart-summary-foot");
+    if (!tbody || !tfoot) return;
+
+    let totalSaved = 0;
+    let totalDaysLogged = 0;
+
+    const rows = MONTHS.map((mInfo) => {
+      const prefix = `${yr}-${pad2(mInfo.m)}-`;
+      let sum = 0;
+      let loggedDays = 0;
+      for (const [k, item] of Object.entries(state.entries)) {
+        if (k.startsWith(prefix)) {
+          const amt = Number(item?.amount || 0);
+          if (amt > 0) {
+            sum += amt;
+            loggedDays++;
+          }
+        }
+      }
+      totalSaved += sum;
+      totalDaysLogged += loggedDays;
+      const avg = loggedDays > 0 ? sum / loggedDays : 0;
+      const activeCls = mInfo.m === state.viewMonth ? ' style="background:rgba(245,185,66,0.16);"' : "";
+      return `<tr data-jump-month="${mInfo.m}"${activeCls}>
+        <td><strong>${mInfo.short}</strong> · ${mInfo.name}</td>
+        <td>${loggedDays}</td>
+        <td>${fmtPesoShort(sum)}</td>
+        <td>${fmtPesoShort(avg)}</td>
+      </tr>`;
+    }).join("");
+
+    tbody.innerHTML = rows;
+    const overallAvg = totalDaysLogged > 0 ? totalSaved / totalDaysLogged : 0;
+    tfoot.innerHTML = `<tr>
+      <td>Total (${yr})</td>
+      <td>${totalDaysLogged}</td>
+      <td>${fmtPesoShort(totalSaved)}</td>
+      <td>${fmtPesoShort(overallAvg)}</td>
+    </tr>`;
+
+    tbody.querySelectorAll("tr[data-jump-month]").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        state.viewMonth = Number(tr.dataset.jumpMonth);
+        state.viewYear = yr;
+        state.activeTab = "calendar";
+        commitAndSync(`Viewing ${MONTHS[state.viewMonth - 1].short} ${yr}`);
+      });
+    });
+  }
+
+
+  function renderAchievementsTab(totalSaved, streakDays) {
+    const savGrid = document.getElementById("ach-savings-grid");
+    const strGrid = document.getElementById("ach-streak-grid");
+    const habGrid = document.getElementById("ach-habit-grid");
+    const badge = document.getElementById("ach-summary-badge");
+    const note = document.getElementById("ach-streak-note");
+    if (!savGrid || !strGrid || !habGrid) return;
+
+    const allSaved = Object.values(state.entries).reduce((a, e) => a + Number(e?.amount || 0), 0);
+    const hs = computeHabitStats();
+    const savItems = SAVINGS_MILESTONES.map(amt => {
+      const unlocked = allSaved >= amt;
+      const pct = Math.min(100, Math.round((allSaved / amt) * 100));
+      const bonus = SAVINGS_BONUS[amt] || 25;
+      return { title: fmtPesoShort(amt), sub: `${pct}%`, pct, unlocked, bonus, hint: unlocked ? `Bonus +${fmtPesoShort(bonus)}` : `${fmtPesoShort(Math.max(0, amt - allSaved))} left` };
+    });
+    const strItems = STREAK_MILESTONES.map(sm => {
+      const unlocked = streakDays >= sm.days;
+      const pct = Math.min(100, Math.round((streakDays / sm.days) * 100));
+      const bonus = STREAK_BONUS[sm.days] || 30;
+      return { title: sm.label.replace("!", ""), sub: `${pct}%`, pct, unlocked, bonus, hint: unlocked ? `Bonus +${fmtPesoShort(bonus)}` : `${Math.max(0, sm.days - streakDays)}d left` };
+    });
+    const habitValues = {
+      first_save: hs.loggedDays,
+      days_10: hs.loggedDays,
+      days_30: hs.loggedDays,
+      days_100: hs.loggedDays,
+      wallets_3: hs.walletsUsedCount,
+      notes_5: hs.notesCount,
+      bonus_days: hs.bonusLogged,
+      full_month: hs.maxMonthDays
+    };
+    const habItems = HABIT_MILESTONES.map(hm => {
+      const cur = habitValues[hm.id] || 0;
+      const unlocked = cur >= hm.target;
+      const pct = Math.min(100, Math.round((cur / hm.target) * 100));
+      const bonus = HABIT_BONUS[hm.id] || 20;
+      let hint = unlocked ? `Bonus +${fmtPesoShort(bonus)}` : `${Math.max(0, hm.target - cur)} left`;
+      if (hm.id === "first_save" && hs.earliestDate) hint = `Logged ${hs.earliestDate} · +${fmtPesoShort(bonus)}`;
+      return { title: hm.title, sub: `${pct}%`, pct, unlocked, bonus, hint };
+    });
+
+    const ps = computePeriodStats(new Date());
+    const wkGrid = document.getElementById("ach-weekly-grid");
+    const moGrid = document.getElementById("ach-monthly-grid");
+    const wkReset = document.getElementById("ach-weekly-reset");
+    const moReset = document.getElementById("ach-monthly-reset");
+
+    const wkItems = WEEKLY_MILESTONES.map(wm => {
+      const cur = wm.kind === "days" ? ps.weekDays : ps.weekAmount;
+      const unlocked = cur >= wm.target;
+      const pct = Math.min(100, Math.round((cur / wm.target) * 100));
+      const rem = Math.max(0, wm.target - cur);
+      const hint = unlocked ? `Bonus +${fmtPesoShort(wm.bonus)}` : (wm.kind === "days" ? `${rem}d left` : `${fmtPesoShort(rem)} left`);
+      return { title: wm.title, sub: `${pct}%`, pct, unlocked, bonus: wm.bonus, hint };
+    });
+    const moItems = MONTHLY_MILESTONES.map(mm => {
+      const cur = mm.kind === "days" ? ps.monthDays : ps.monthAmount;
+      const unlocked = cur >= mm.target;
+      const pct = Math.min(100, Math.round((cur / mm.target) * 100));
+      const rem = Math.max(0, mm.target - cur);
+      const hint = unlocked ? `Bonus +${fmtPesoShort(mm.bonus)}` : (mm.kind === "days" ? `${rem}d left` : `${fmtPesoShort(rem)} left`);
+      return { title: mm.title, sub: `${pct}%`, pct, unlocked, bonus: mm.bonus, hint };
+    });
+
+    const unlockedCount = savItems.filter(x => x.unlocked).length + strItems.filter(x => x.unlocked).length + habItems.filter(x => x.unlocked).length + wkItems.filter(x => x.unlocked).length + moItems.filter(x => x.unlocked).length;
+    const totalCount = savItems.length + strItems.length + habItems.length + wkItems.length + moItems.length;
+    const bonusSum = totalAchievementBonus();
+    if (badge) badge.textContent = `${unlockedCount} / ${totalCount} unlocked · +${fmtPesoShort(bonusSum)}`;
+    if (wkReset) wkReset.textContent = `Resets in ${ps.daysToMonday}d`;
+    if (moReset) moReset.textContent = `Resets in ${ps.daysToMonth}d`;
+    const firstPart = hs.earliestDate ? ` · First save: ${hs.earliestDate}` : "";
+    if (note) note.textContent = `Current streak: ${streakDays} ${streakDays === 1 ? "day" : "days"} · Weekly & monthly reset automatically · Bonuses: ${fmtPesoShort(bonusSum)}${firstPart}`;
+
+    const drawCard = (item) => `<div class="ach-card ${item.unlocked ? "unlocked" : ""}">
+      <div class="ach-head"><span>${item.unlocked ? "🏆" : "🔒"} ${item.title}</span><span>${item.sub}</span></div>
+      <div class="meter-track" style="height:9px;margin-top:0;"><div class="meter-fill" style="width:${item.pct}%;"></div></div>
+      <div class="ach-sub"><span>${item.hint}</span><span>+${fmtPesoShort(item.bonus)}</span></div>
+    </div>`;
+
+    savGrid.innerHTML = savItems.map(drawCard).join("");
+    strGrid.innerHTML = strItems.map(drawCard).join("");
+    habGrid.innerHTML = habItems.map(drawCard).join("");
+    if (wkGrid) wkGrid.innerHTML = wkItems.map(drawCard).join("");
+    if (moGrid) moGrid.innerHTML = moItems.map(drawCard).join("");
+  }
+
+  function drawChart(yr, mo, daysInMonth, yearSum) {
+    const canvas = document.getElementById("savings-chart");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(240, Math.floor(rect.width || 360));
+    const h = 240;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    chartHitZones = [];
+
+    const fg = state.pastel ? "#3b2330" : "#fff9f5";
+    const gold = state.pastel ? "#b7791f" : "#f5b942";
+    ctx.fillStyle = fg;
+    ctx.font = '700 13px "Times New Roman", Times, Georgia, serif';
+    document.getElementById("chart-total-badge").textContent = `Yearly savings · YTD ${fmtPesoShort(yearSum)}`;
+
+    if (state.chartMode === "wallets") {
+      const total = state.wallets.reduce((a, w) => a + Number(w.balance || 0), 0);
+      const activeWallets = state.wallets.filter(wal => Number(wal.balance || 0) > 0);
+      // Uncapped/limitless jar: asymptotic fill curve so it always fills as savings grow without a hard cap
+      const fillRatio = total > 0 ? Math.min(0.96, 0.14 + (1 - Math.exp(-total / 5000)) * 0.82) : 0;
+
+      const jarW = Math.min(182, Math.max(132, w * 0.44));
+      const jarH = 152;
+      const jarX = (w - jarW) / 2;
+      const jarY = 58;
+      const neckW = jarW * 0.56;
+      const neckH = 16;
+      const neckX = (w - neckW) / 2;
+      const neckY = jarY - neckH;
+      const radius = 22;
+
+      // Lid
+      ctx.fillStyle = state.pastel ? "#d99b66" : "#c98a5b";
+      ctx.strokeStyle = state.pastel ? "#4a2c18" : "#fef3c7";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(neckX - 6, neckY - 12, neckW + 12, 14, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Jar body clip
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(jarX, jarY, jarW, jarH, radius);
+      ctx.clip();
+
+      // Glass interior tint
+      ctx.fillStyle = state.pastel ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.35)";
+      ctx.fillRect(jarX, jarY, jarW, jarH);
+
+      const innerPad = 5;
+      const innerH = jarH - innerPad * 2;
+      const fillH = total > 0 ? Math.max(18, innerH * fillRatio) : 0;
+      const fillY = jarY + jarH - innerPad - fillH;
+
+      if (fillH > 0) {
+        const grad = ctx.createLinearGradient(0, fillY, 0, jarY + jarH);
+        grad.addColorStop(0, state.pastel ? "#f6c453" : "#fde047");
+        grad.addColorStop(1, state.pastel ? "#d97706" : "#b45309");
+        ctx.fillStyle = grad;
+        ctx.fillRect(jarX + innerPad, fillY, jarW - innerPad * 2, fillH);
+
+        // Wallet-colored layers inside the jar
+        let segBottom = jarY + jarH - innerPad;
+        activeWallets.forEach((wal) => {
+          const segH = Math.max(8, (Number(wal.balance || 0) / total) * fillH);
+          const segTop = Math.max(fillY, segBottom - segH);
+          ctx.fillStyle = wal.color || gold;
+          ctx.globalAlpha = 0.72;
+          ctx.fillRect(jarX + innerPad, segTop, jarW - innerPad * 2, segBottom - segTop);
+          ctx.globalAlpha = 1;
+          segBottom = segTop;
+        });
+
+        // Meniscus highlight
+        ctx.fillStyle = "rgba(255,255,255,0.48)";
+        ctx.fillRect(jarX + innerPad, fillY, jarW - innerPad * 2, 4);
+      }
+
+      // Glass shine streak
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      ctx.fillRect(jarX + 12, jarY + 8, 12, jarH - 16);
+
+      ctx.restore();
+
+      // Jar border
+      ctx.strokeStyle = state.pastel ? "#3b2330" : "#fff7f2";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(neckX, neckY, neckW, neckH + 4, 5);
+      ctx.roundRect(jarX, jarY, jarW, jarH, radius);
+      ctx.stroke();
+
+      // Center readout (no cap/limit)
+      ctx.fillStyle = state.pastel ? "#2b1822" : "#fff9f5";
+      ctx.textAlign = "center";
+      ctx.font = '700 16px "Times New Roman", Times, Georgia, serif';
+      ctx.fillText(fmtPesoShort(total), w / 2, jarY + jarH / 2 - 2);
+      ctx.font = '700 11px "Times New Roman", Times, Georgia, serif';
+      ctx.fillStyle = state.pastel ? "#6e4859" : "#fde047";
+      ctx.fillText("No limit · Endless jar", w / 2, jarY + jarH / 2 + 16);
+
+      ctx.textAlign = "left";
+
+      chartHitZones.push({
+        type: "jar",
+        x: jarX,
+        y: neckY - 12,
+        w: jarW,
+        h: jarH + neckH + 12,
+        label: `Endless Savings Jar: ${fmtPeso(total)} (no limit)`
+      });
+      return;
+    }
+
+    const vals = [];
+    for (let d = 1; d <= daysInMonth; d++) vals.push(Number(state.entries[dateKey(yr, mo, d)]?.amount || 0));
+    const padL = 14, padR = 14, padT = 22, padB = 28;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+
+    if (state.chartMode === "line") {
+      const cum = [];
+      vals.reduce((acc, v, i) => { const next = acc + v; cum.push(next); return next; }, 0);
+      const maxC = Math.max(100, ...cum);
+      ctx.beginPath();
+      cum.forEach((v, i) => {
+        const x = padL + (i / Math.max(1, daysInMonth - 1)) * plotW;
+        const y = padT + plotH - (v / maxC) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        chartHitZones.push({ x: x - 8, y: 0, w: 16, h, label: `Day ${i + 1}: Cumulative ${fmtPesoShort(v)}` });
+      });
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = fg;
+      ctx.fillText(`Cumulative max: ${fmtPesoShort(maxC)}`, padL, h - 8);
+      return;
+    }
+
+    const maxV = Math.max(100, ...vals);
+    vals.forEach((v, i) => {
+      const bh = (v / maxV) * plotH;
+      const x = padL + i * (plotW / daysInMonth) + 1;
+      const y = padT + plotH - bh;
+      const bw = Math.max(3, plotW / daysInMonth - 2);
+      ctx.fillStyle = v > 0 ? gold : "rgba(255,255,255,0.16)";
+      ctx.fillRect(x, y, bw, Math.max(2, bh));
+      chartHitZones.push({ x, y: 0, w: bw + 2, h, label: `Day ${i + 1}: ${fmtPeso(v)}` });
+    });
+    ctx.fillStyle = fg;
+    ctx.fillText(`Daily max: ${fmtPesoShort(maxV)}`, padL, h - 8);
+  }
+
+  function commitAndSync(msg) {
+    recomputeWallets();
+    safeSet(STORAGE_KEY, JSON.stringify(state));
+    renderAll();
+    if (msg) showToast(msg);
+    const totalAll = Object.values(state.entries).reduce((a, e) => a + Number(e?.amount || 0), 0);
+    enqueueMilestones(totalAll, computeStreakDays(new Date()));
+  }
+
+  function openDayModal(key) {
+    activeModalDate = key;
+    const entry = state.entries[key];
+    const amt = Number(entry?.amount || 0);
+    const walId = entry?.wallet || state.defaultWallet || "gcash";
+    const walName = state.wallets.find(w => w.id === walId)?.name || "GCash";
+    const nowForModal = new Date();
+    const modalSeed = nowForModal.getFullYear() * 10000 + (nowForModal.getMonth() + 1) * 100 + nowForModal.getDate();
+    const q = entry?.quote || QUOTES[(modalSeed + Number(state.quoteIdx || 0)) % QUOTES.length].text;
+    const dt = entry?.loggedAt
+      ? new Date(entry.loggedAt).toLocaleString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true })
+      : "Not logged yet";
+
+    let dayBonus = 0;
+    if (state.achievementBonuses && typeof state.achievementBonuses === "object") {
+      for (const b of Object.values(state.achievementBonuses)) {
+        if (b && typeof b === "object" && b.date === key) {
+          dayBonus += Number(b.amount || 0);
+        }
+      }
+    }
+    const baseAmt = Math.max(0, Math.round((amt - dayBonus) * 100) / 100);
+
+    document.getElementById("modal-date-label").textContent = key;
+    document.getElementById("receipt-status").textContent = amt > 0 ? "LOGGED" : "MISSED";
+    document.getElementById("receipt-quote").textContent = q;
+    document.getElementById("receipt-amount").textContent = fmtPeso(amt);
+    const bonusEl = document.getElementById("receipt-bonus");
+    if (bonusEl) {
+      if (dayBonus > 0) {
+        bonusEl.textContent = `${fmtPeso(baseAmt)} + ${fmtPeso(dayBonus)} bonus`;
+        bonusEl.style.display = "block";
+      } else {
+        bonusEl.textContent = "";
+        bonusEl.style.display = "none";
+      }
+    }
+    document.getElementById("receipt-datetime").textContent = dt;
+    document.getElementById("receipt-wallet").textContent = `Wallet: ${walName}`;
+
+    const editor = document.getElementById("modal-entry-editor");
+    const unlocked = isUnlockedDate(key);
+    editor.style.display = unlocked ? "block" : "none";
+    if (unlocked) {
+      const amtInput = document.getElementById("modal-amount-input");
+      const walSel = document.getElementById("modal-wallet-select");
+      const noteInput = document.getElementById("modal-note-input");
+      const notesList = document.getElementById("modal-notes-list");
+      amtInput.value = amt > 0 ? String(amt) : "";
+      walSel.innerHTML = state.wallets.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+      walSel.value = walId;
+      noteInput.value = "";
+      const notes = Array.isArray(entry?.notes) ? entry.notes : [];
+      notesList.innerHTML = notes.length
+        ? notes.map((n, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,0.28);border:1.5px solid rgba(255,247,242,0.55);font-size:0.88rem;"><span>${n.text}</span><button type="button" class="btn-3d" data-del-note="${idx}" style="padding:3px 9px;font-size:0.78rem;">✕</button></div>`).join("")
+        : `<div style="font-size:0.84rem;color:var(--text-muted);">No extra notes yet.</div>`;
+      notesList.querySelectorAll("[data-del-note]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.delNote);
+          if (!state.entries[key] || !Array.isArray(state.entries[key].notes)) return;
+          state.entries[key].notes.splice(i, 1);
+          commitAndSync("Note removed");
+          openDayModal(key);
+        });
+      });
+    }
+
+    document.getElementById("day-modal").classList.add("open");
+  }
+
+  function closeDayModal() {
+    document.getElementById("day-modal").classList.remove("open");
+    activeModalDate = null;
+  }
+
+  function exportCSV() {
+    const rows = ["date,amount,wallet"];
+    Object.keys(state.entries).sort().forEach(k => {
+      const e = state.entries[k];
+      rows.push(`${k},${Number(e.amount || 0)},${e.wallet || "gcash"}`);
+    });
+    const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "pesocal-v27-entries.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("CSV exported");
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "pesocal-v27-backup.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("JSON backup downloaded");
+  }
+
+  function wireEvents() {
+    if (eventsWired) return;
+    eventsWired = true;
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => { state.activeTab = btn.dataset.tab; commitAndSync(); });
+    });
+
+    document.querySelectorAll("[data-chart-mode]").forEach(btn => {
+      btn.addEventListener("click", () => { state.chartMode = btn.dataset.chartMode; commitAndSync(); });
+    });
+
+    const chart = document.getElementById("savings-chart");
+    chart.addEventListener("pointermove", (e) => {
+      const r = chart.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      const hit = chartHitZones.find(z => z.type === "wallet"
+        ? Math.hypot(x - z.cx, y - z.cy) <= z.r
+        : z.type === "jar"
+          ? (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h)
+          : x >= z.x && x <= z.x + z.w);
+      if (hit) document.getElementById("chart-tooltip").textContent = hit.label;
+    });
+
+    document.getElementById("btn-new-quote").addEventListener("click", () => {
+      state.quoteIdx = (state.quoteIdx + 1) % QUOTES.length;
+      commitAndSync();
+    });
+
+    let claimingGoal = false;
+    document.getElementById("btn-use-goal").addEventListener("click", () => {
+      if (claimingGoal) return;
+      const now = new Date();
+      const k = dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      if (state.goalClaimedDates[k] || Number(state.entries[k]?.amount || 0) > 0) {
+        showToast("Today’s goal can only be claimed once");
+        return;
+      }
+      claimingGoal = true;
+      try {
+        const tgt = targetForDate(now);
+        const wal = state.defaultWallet || "gcash";
+        state.entries[k] = {
+          amount: tgt,
+          wallet: wal,
+          quote: QUOTES[(now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate() + Number(state.quoteIdx || 0)) % QUOTES.length].text,
+          loggedAt: now.toISOString()
+        };
+        state.goalClaimedDates[k] = true;
+        spawnPesoBurst(document.getElementById("btn-use-goal"), fmtPesoShort(tgt));
+        commitAndSync(`Logged ${fmtPesoShort(tgt)} today`);
+      } finally {
+        claimingGoal = false;
+      }
+    });
+
+    document.getElementById("fab-piggy").addEventListener("click", () => {
+      const now = new Date();
+      openDayModal(dateKey(now.getFullYear(), now.getMonth() + 1, now.getDate()));
+    });
+
+    document.getElementById("cal-prev").addEventListener("click", () => {
+      state.viewMonth--;
+      if (state.viewMonth < 1) { state.viewMonth = 12; state.viewYear--; }
+      commitAndSync();
+    });
+    document.getElementById("cal-next").addEventListener("click", () => {
+      state.viewMonth++;
+      if (state.viewMonth > 12) { state.viewMonth = 1; state.viewYear++; }
+      commitAndSync();
+    });
+
+    document.getElementById("modal-close").addEventListener("click", closeDayModal);
+
+    const msBtn = document.getElementById("milestone-continue");
+    if (msBtn) {
+      msBtn.addEventListener("click", () => {
+        document.getElementById("milestone-modal").classList.remove("open");
+        milestoneShowing = false;
+        drainMilestoneQueue();
+      });
+    }
+
+
+    document.getElementById("modal-save-btn").addEventListener("click", () => {
+      if (!activeModalDate || !isUnlockedDate(activeModalDate)) return;
+      const raw = Number(document.getElementById("modal-amount-input").value);
+      const amt = Number.isFinite(raw) && raw > 0 ? Math.round(raw * 100) / 100 : 0;
+      const wal = document.getElementById("modal-wallet-select").value || state.defaultWallet || "gcash";
+      const now = new Date();
+      const noteText = (document.getElementById("modal-note-input").value || "").trim();
+      const prevNotes = Array.isArray(state.entries[activeModalDate]?.notes) ? [...state.entries[activeModalDate].notes] : [];
+      if (noteText) {
+        prevNotes.push({ text: noteText, createdAt: now.toISOString() });
+      }
+      if (amt > 0 || prevNotes.length > 0) {
+        state.entries[activeModalDate] = {
+          amount: amt,
+          wallet: wal,
+          notes: prevNotes,
+          quote: state.entries[activeModalDate]?.quote || QUOTES[(now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate() + Number(state.quoteIdx || 0)) % QUOTES.length].text,
+          loggedAt: now.toISOString()
+        };
+        spawnPesoBurst(document.getElementById("modal-save-btn"), amt > 0 ? fmtPesoShort(amt) : "✎");
+        commitAndSync(noteText ? `Saved & added note on ${activeModalDate}` : `Saved ${fmtPesoShort(amt)} on ${activeModalDate}`);
+      } else {
+        delete state.entries[activeModalDate];
+        commitAndSync(`Cleared ${activeModalDate}`);
+      }
+      openDayModal(activeModalDate);
+    });
+
+    document.getElementById("modal-clear-btn").addEventListener("click", () => {
+      if (!activeModalDate || !isUnlockedDate(activeModalDate)) return;
+      delete state.entries[activeModalDate];
+      commitAndSync(`Cleared ${activeModalDate}`);
+      openDayModal(activeModalDate);
+    });
+
+
+    const onModeChange = (e) => {
+      if (!isFirstOfMonth(new Date())) {
+        renderAll();
+        showToast("Goal Plan can only be changed on the 1st day of the month");
+        return;
+      }
+      state.mode = e.target.value;
+      commitAndSync("Goal plan updated");
+    };
+    document.getElementById("opt-mode").addEventListener("change", onModeChange);
+
+    document.getElementById("opt-default-wallet").addEventListener("change", (e) => {
+      state.defaultWallet = e.target.value || "gcash";
+      commitAndSync("Default wallet updated");
+    });
+
+    document.getElementById("opt-pastel-toggle").addEventListener("click", () => {
+      state.pastel = !state.pastel;
+      commitAndSync(state.pastel ? "Pastel mode on" : "Arcade mode on");
+    });
+
+    document.getElementById("opt-export-csv").addEventListener("click", exportCSV);
+    document.getElementById("opt-export-json").addEventListener("click", exportJSON);
+
+    const onReset = () => { state = defaultState(); commitAndSync("Reset all data"); };
+    document.getElementById("opt-reset-all").addEventListener("click", onReset);
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) { state = loadState(); renderAll(); }
+    });
+    window.addEventListener("resize", renderAll);
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  }
+
+  function tickClock() {
+    const now = new Date();
+    document.getElementById("live-clock").textContent = now.toLocaleTimeString("en-PH", { hour12: true });
+    document.getElementById("live-date").textContent = now.toLocaleDateString("en-PH", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  }
+
+  function checkYearRollover() {
+    const nowYear = new Date().getFullYear();
+    if (!state.lastRolloverYear) {
+      state.lastRolloverYear = nowYear;
+      safeSet(STORAGE_KEY, JSON.stringify(state));
+      return;
+    }
+    if (nowYear > Number(state.lastRolloverYear)) {
+      state.yearArchives = state.yearArchives || {};
+      const prevYear = Number(state.lastRolloverYear);
+      const prevTotal = Object.entries(state.entries || {})
+        .filter(([k]) => k.startsWith(String(prevYear) + "-"))
+        .reduce((sum, [, v]) => sum + Number(v?.amount || 0), 0);
+      state.yearArchives[prevYear] = {
+        year: prevYear,
+        totalSaved: prevTotal,
+        archivedAt: new Date().toISOString()
+      };
+      state.lastRolloverYear = nowYear;
+      state.viewYear = nowYear;
+      state.viewMonth = 1;
+      state.themeMonth = 1;
+      state.goalClaimedDates = {};
+      if (state.celebratedMilestones && typeof state.celebratedMilestones === "object") {
+        for (const k of Object.keys(state.celebratedMilestones)) {
+          if (k.startsWith("wk_") || k.startsWith("mo_")) {
+            delete state.celebratedMilestones[k];
+          }
+        }
+      }
+      safeSet(STORAGE_KEY, JSON.stringify(state));
+      showToast(`New year ${nowYear}: archives saved, ledger kept`);
+    }
+    const nowObj = new Date();
+    if (nowObj.getMonth() === 0) {
+      const janKey = `${nowObj.getFullYear()}-01`;
+      if (state.lastAutoJanuaryTheme !== janKey) {
+        state.lastAutoJanuaryTheme = janKey;
+        state.themeMonth = 1;
+        safeSet(STORAGE_KEY, JSON.stringify(state));
+      }
+    }
+  }
+
+  checkYearRollover();
+  wireEvents();
+  renderAll();
+  tickClock();
+  setInterval(tickClock, 1000);
+})();
+</script>
+</body>
+</html>
